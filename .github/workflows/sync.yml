@@ -1,0 +1,106 @@
+name: Sync from the chat widget source
+
+# Regenerates references/generated/ from Walkover-Web-Solution/chat-widget@test and, when the
+# change affects generated integrations, drafts a version. Opens a pull request; never pushes
+# to main and never edits hand-written files. Setup and details: tools/README.md
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  repository_dispatch:
+    types: [source-changed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-source
+  cancel-in-progress: false
+
+env:
+  SYNC_BRANCH: sync/source
+  GENERATED_DIR: references/generated
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Walkover-Web-Solution/chat-widget
+          ref: test
+          path: .source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Regenerate references
+        id: generate
+        run: |
+          SOURCE_SHA="$(git -C .source rev-parse --short HEAD)"
+          echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          node tools/sync/generate.mjs --source .source
+          rm -rf .source
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "References already match chat-widget@test ($SOURCE_SHA). No version is cut."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Refuse to touch anything outside the generated folder
+        if: steps.generate.outputs.changed == 'true'
+        run: |
+          outside="$(git status --porcelain | awk '{print $2}' | grep -v "^${GENERATED_DIR}/" || true)"
+          if [ -n "$outside" ]; then
+            echo "::error::The generator changed files outside ${GENERATED_DIR}: $outside"
+            exit 1
+          fi
+      - name: Draft a version when the change affects generated integrations
+        if: steps.generate.outputs.changed == 'true'
+        id: release
+        run: |
+          node tools/release.mjs --from-sync | tee release.log
+          if grep -q '^No release' release.log; then echo "released=false" >> "$GITHUB_OUTPUT"; else echo "released=true" >> "$GITHUB_OUTPUT"; fi
+          rm release.log
+      - name: Validate and test
+        if: steps.generate.outputs.changed == 'true'
+        id: verify
+        continue-on-error: true
+        run: |
+          node tools/validate.mjs
+          npm run skill:test
+      - name: Open or update the pull request
+        if: steps.generate.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ steps.generate.outputs.source_sha }}
+          RELEASED: ${{ steps.release.outputs.released }}
+          VERIFY: ${{ steps.verify.outcome }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$SYNC_BRANCH"
+          git add "$GENERATED_DIR" version.json CHANGELOG.md
+          git commit -m "Sync references with chat-widget@test ($SOURCE_SHA)"
+          git push --force origin "$SYNC_BRANCH"
+          if [ "$RELEASED" = "true" ]; then
+            note="A DRAFT version entry was added to version.json and CHANGELOG.md. Edit its summary and changes before merging."
+          else
+            note="Nothing that affects generated integrations changed, so no version was cut."
+          fi
+          if [ "$VERIFY" != "success" ]; then
+            note="$note Validation or tests FAILED on this branch: the widget now does something the hand-written files or templates/hello-chat-client.js do not cover. See the workflow run, fix it in this pull request."
+          fi
+          body="Regenerated from chat-widget@test ($SOURCE_SHA). Only $GENERATED_DIR, version.json and CHANGELOG.md are changed. $note"
+          if [ -n "$(gh pr list --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number')" ]; then
+            gh pr comment "$SYNC_BRANCH" --body "$body"
+          else
+            gh pr create --base main --head "$SYNC_BRANCH" --title "Sync references with the chat widget source" --body "$body"
+          fi
+      - name: Fail the run when validation or tests failed
+        if: steps.generate.outputs.changed == 'true' && steps.verify.outcome != 'success'
+        run: |
+          echo "::error::The synced references do not pass validation or tests. A pull request was opened; it needs a person."
+          exit 1

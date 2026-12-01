@@ -1,0 +1,54 @@
+{
+  "skill": "chat-widget-builder",
+  "widget": "chat",
+  "version": "2.0.0",
+  "released": "2026-12-01",
+  "summary": "Rebuilt as a backend-only skill on the real Hello chat APIs, with versioning and a version check.",
+  "skill_url": "https://github.com/Walkover-Web-Solution/chat-widget-builder-skill",
+  "instructions_url": "https://raw.githubusercontent.com/Walkover-Web-Solution/chat-widget-builder-skill/main/SKILL.md",
+  "release_notes_url": "https://github.com/Walkover-Web-Solution/chat-widget-builder-skill/blob/main/CHANGELOG.md",
+  "releases": [
+    {
+      "version": "2.0.0",
+      "released": "2026-12-01",
+      "summary": "Rebuilt as a backend-only skill on the real Hello chat APIs, with versioning and a version check.",
+      "changes": [
+        "The skill now delivers only the backend integration (API calls, authentication, region routing, sockets, live widget settings, validation, error handling). It no longer generates or changes UI; you build your own.",
+        "API details are generated from the chat widget's code (branch test) instead of written by hand: 20 HTTP calls, the chat socket and its events, and the widget-info settings.",
+        "New tested integration file, templates/hello-chat-client.js, that is copied into your project, with a description of the methods, state and events your UI can use.",
+        "Widget settings and the region are read from the API on every load instead of being written into code.",
+        "Every API failure is reported to the caller; no mock or fallback API is used.",
+        "SKILL.md moved to the repository root. Versions, release notes and a version-check script were added, and the skill records its version in your project (.msg91/chat-widget.json)."
+      ],
+      "affects_existing": true,
+      "update_required": false,
+      "update_steps": [
+        "Install the skill again from its new location (see README.md); the old plugin path only contains a pointer to it.",
+        "Ask your assistant, with the new skill, to replace the API and socket code of a widget generated earlier with the integration file. Your UI is not changed; where it has a setting written into it, the assistant tells you which state to read instead.",
+        "Widgets generated with 1.x have no version marker. After the step above the marker exists and later checks work."
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "released": "2026-11-25",
+      "summary": "Hello API and socket hosts built into the skill.",
+      "changes": [
+        "Production and test Hello hosts were written into the skill so no .env was needed."
+      ],
+      "affects_existing": false,
+      "update_required": false,
+      "update_steps": []
+    },
+    {
+      "version": "1.0.0",
+      "released": "2026-11-21",
+      "summary": "First version: a Claude plugin that built a chat widget, including UI, on your own APIs.",
+      "changes": [
+        "Initial release as a Claude Code plugin."
+      ],
+      "affects_existing": false,
+      "update_required": false,
+      "update_steps": []
+    }
+  ]
+}

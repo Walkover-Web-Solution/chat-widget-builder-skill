@@ -1,76 +1,60 @@
-# chat-widget-builder: a Claude skill
+# Chat Widget Builder skill
 
-A Claude skill that builds or customizes an embeddable **chat widget** on your own backend APIs, in the frontend stack of your choice: vanilla TypeScript Web Component, React, Vue, Angular, or a loader script with an iframe.
+Gives an AI coding assistant what it needs to add the **backend side of the MSG91 Hello chat widget** to your project: API calls, authentication, region routing, the socket connection and its events, live widget settings, validation and error handling, taken from the chat widget's own code.
 
-You describe what you need. Claude asks one question at a time, shows you a plan, and waits for your approval. Then it builds the widget, writes tests, runs them, and documents the result.
+**Backend only.** You design and build the chat UI yourself, with any tool or AI. The skill delivers the integration layer (`templates/hello-chat-client.js`) and a description of the methods, state and events your UI can use. It does not generate or change UI.
 
-## What it does
-
-- **Two modes.** Create a new, independent widget, or customize an existing one with the smallest possible change.
-- **Your APIs only.** Claude collects your real request/response and socket examples. It never invents endpoints or fields. Anything not confirmed is marked `TODO(confirm-with-user)`.
-- **No `.env` needed for MSG91 Hello.** The production API and socket URLs are built in (`references/msg91-environments.md`), with test URLs as an option. Claude asks only for your widget token.
-- **Real-time support.** Uses whatever your backend speaks: socket.io, WebSocket, SSE or polling. Includes reconnect, history catch-up and deduplication.
-- **Pick your features.** Choose from a menu: history, typing indicator, unread badge, attachments, emoji, quick replies, markdown, bot → human handoff, and more.
-- **Design.** Reproduce the reference design, follow your screenshots or Figma, or let Claude generate one. Includes theme tokens, responsive layout and accessibility.
-- **Security built in.** No secrets in frontend code, sanitized message rendering, `postMessage` origin checks, and upload limits.
-- **Honest testing.** A 24-scenario test matrix, with every result labelled Mocked or Real API.
-- **Documentation for each widget.** README, `.env.example`, API, configuration, integration, customization, architecture, testing and deployment docs.
-
-The skill's chat-behaviour reference is Walkover's open-source [chat-widget](https://github.com/Walkover-Web-Solution/chat-widget) (branch `react-main`, commit `e8cf9d7`). Generated widgets do not depend on it at runtime.
+Current version: see `version.json`. What changed in each version: `CHANGELOG.md`.
 
 ## Install
 
-### Claude Code: plugin (recommended)
+With the skills CLI:
 
-In Claude Code:
-
-```
-/plugin marketplace add Saurabh186/chat-widget-builder-skill
-/plugin install chat-widget-builder@chat-widget-builder-skill
+```bash
+npx skills add Walkover-Web-Solution/chat-widget-builder-skill --skill chat-widget-builder
 ```
 
-Then ask, for example, *"Build a chat widget for our support API"*, or run `/chat-widget-builder:chat-widget-builder`.
+Or copy this repository into your assistant's skills folder (for example `.claude/skills/chat-widget-builder/`), keeping `SKILL.md`, `references/`, `templates/`, `scripts/`, `version.json` and `CHANGELOG.md` together.
 
-### Claude Code: plain skill folder
+Then ask your assistant, for example: "Add the Hello chat widget logic to this app; I will build the UI."
 
-Copy `plugins/chat-widget-builder/skills/chat-widget-builder/` into one of these locations:
+You need your widget token and the Hello hosts of its environment (`references/environments.md`).
 
-- `~/.claude/skills/`, for all your projects;
-- `.claude/skills/` inside a repository, for everyone who clones it.
+## Updates
 
-Then invoke it with `/chat-widget-builder`.
+An installed copy does not refresh itself, and nothing notifies you about a new version. You find out in one of these ways:
 
-### Claude.ai / Claude Desktop
+- The skill records the version it used in your project, in `.msg91/chat-widget.json`. At the start of any later session on that project the assistant runs the check below and tells you what is new.
+- You run the check yourself, from your project:
 
-1. Download `chat-widget-builder.zip` from the [latest release](https://github.com/Saurabh186/chat-widget-builder-skill/releases/latest).
-2. Turn on code execution: **Settings → Capabilities**.
-3. Upload the ZIP: **Customize → Skills → "+" → Create skill → Upload a skill**. Upload it as is; the ZIP already contains the skill folder at its root.
+  ```bash
+  node <skill folder>/scripts/check-version.mjs
+  ```
 
-Where you can, use Claude Code. Claude.ai's sandbox may block network access, package installs or browsers, so Claude may not be able to run every test there. Either way, the skill reports exactly which checks ran.
+  It lists the releases since your version, which ones affect a widget generated earlier, and which are required for it to keep working. Exit code 0 means up to date, 10 a newer version exists, 20 an update is required, 2 the check could not be done.
+- A scheduled job you set up runs that command (for example in CI) and fails on exit code 20.
+- The MSG91 panel shows the latest version from `version.json`.
 
-## Repository layout
+To update the skill, run the install command again (or replace the copied folder). To update a project, ask the assistant to update the chat integration: it replaces only the integration file, shows you the differences first if you edited that file, and never changes your UI.
 
-```
-.claude-plugin/marketplace.json            marketplace listing
-plugins/chat-widget-builder/
-├── .claude-plugin/plugin.json             plugin manifest
-└── skills/chat-widget-builder/
-    ├── SKILL.md                           workflow and rules
-    ├── references/                        reference architecture, chat flow, APIs, config, design, dev, security, testing
-    ├── templates/                         project structure, API doc, config schema
-    └── examples/                          new widget, API mapping (verified code), customization
-```
+## What is in here
 
-The example code (message store, API client, socket.io transport) passes `tsc --strict` and 18 Vitest tests. The transport tests run against a real local socket.io server.
+| Path | What it is |
+| --- | --- |
+| `SKILL.md` | The instructions the assistant follows |
+| `references/` | How to work; `references/generated/` is the API contract generated from the widget's code |
+| `templates/hello-chat-client.js` | The integration layer, copied unchanged into your project |
+| `scripts/check-version.mjs`, `scripts/check-version.sh`, `scripts/write-marker.mjs` | Version check and the project marker |
+| `version.json`, `CHANGELOG.md` | Versions and release notes |
+| `tools/`, `.github/` | For maintainers: sync from the widget source, validation, tests, releases (see the README in `tools/`) |
+| `plugins/` | A pointer for installs made before 2.0.0, when the skill was a Claude Code plugin |
 
-## Updating
+## Limits
 
-```
-/plugin marketplace update chat-widget-builder-skill
-```
+- The API contract is extracted from the widget's client code. It says what the widget sends and reads, not everything the backend accepts.
+- The integration file leaves out voice calling, push notifications, page tracking, co-browsing and demo widgets; the file lists them.
+- Host names are not in the widget's repository; you supply them.
 
-## Contributing
+## License
 
-Issues and pull requests are welcome.
-
-If the reference repository changes, re-check the files in `references/` against the new code. Each file states the commit it describes.
+[MIT](LICENSE)

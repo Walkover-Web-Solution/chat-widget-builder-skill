@@ -1,0 +1,1776 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "scripts/chat-widget-skill/generate.mjs",
+  "source": {
+    "repository": "Walkover-Web-Solution/chat-widget",
+    "branch": "test",
+    "sourceHash": "f8410a43c86c3456"
+  },
+  "stack": {
+    "scripts": {
+      "dev": "next dev --turbopack",
+      "build": "next build",
+      "start": "next start",
+      "lint": "next lint",
+      "build:pages": "npx @cloudflare/next-on-pages",
+      "preview": "npm run pages:build && wrangler pages dev",
+      "deploy": "npm run pages:build && wrangler pages deploy"
+    },
+    "dependencies": {
+      "@emotion/react": "^11.14.0",
+      "@emotion/styled": "^11.14.0",
+      "@mui/icons-material": "^6.4.5",
+      "@mui/material": "^6.4.5",
+      "@reduxjs/toolkit": "^2.5.1",
+      "axios": "^1.7.9",
+      "bson-objectid": "^2.0.4",
+      "copy-to-clipboard": "^3.3.3",
+      "dayjs": "^1.11.13",
+      "frimousse": "^0.3.0",
+      "linkify-html": "^4.2.0",
+      "lodash.debounce": "^4.0.8",
+      "lodash.isplainobject": "^4.0.6",
+      "lucide-react": "^0.474.0",
+      "msg91-webrtc-call": "2.0.3-beta.13",
+      "next": "15.1.6",
+      "react": "^19.0.0",
+      "react-dom": "^19.0.0",
+      "react-infinite-scroll-component": "^6.1.0",
+      "react-markdown": "^10.1.0",
+      "react-redux": "^9.2.0",
+      "react-syntax-highlighter": "^15.6.1",
+      "redux": "^5.0.1",
+      "redux-persist": "^6.0.0",
+      "redux-state-sync": "^3.1.4",
+      "remark-gfm": "^4.0.1",
+      "socket.io-client": "^4.8.1",
+      "uuid": "^12.0.0"
+    }
+  },
+  "envVars": [
+    {
+      "name": "NEXT_PUBLIC_MSG91_HOST_URL",
+      "files": [
+        "config/regionConfig.ts"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_MW_EVENTS_URL",
+      "files": [
+        "utils/middlewareExperiments.ts"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_MW_KEY",
+      "files": [
+        "utils/middlewareExperiments.ts"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_NOTIFICATOIN_SOCKET_URL",
+      "files": [
+        "hooks/notifications/notificationSocketManager.ts"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_PUSH_NOTIFICATION_URL",
+      "files": [
+        "config/helloApi.ts"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_SOCKET_URL",
+      "files": [
+        "config/regionConfig.ts"
+      ]
+    }
+  ],
+  "httpClients": [
+    {
+      "name": "helloInterceptor",
+      "auth": "none added by the client; each call sets its own `authorization` header"
+    }
+  ],
+  "http": [
+    {
+      "file": "config/helloApi.ts",
+      "baseVars": {
+        "HELLO_HOST_URL": {
+          "env": "NEXT_PUBLIC_MSG91_HOST_URL",
+          "stageOverride": "https://stageapi.phone91.com",
+          "resolvedPerCall": "getHelloHostUrl() in config/regionConfig.ts; replaced by the routing-region response"
+        },
+        "PUSH_NOTIFICATION_URL": {
+          "env": "NEXT_PUBLIC_PUSH_NOTIFICATION_URL"
+        }
+      },
+      "calls": [
+        {
+          "function": "registerAnonymousUser",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/anonymous-client-details/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getLocalStorage('WidgetId')"
+          },
+          "body": [],
+          "responseFieldsRead": [
+            "data",
+            "data.uuid",
+            "message"
+          ],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "getJwtToken",
+          "file": "config/helloApi.ts",
+          "method": "GET",
+          "base": "HELLO_HOST_URL",
+          "path": "/jwt-token/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()"
+          },
+          "body": [],
+          "responseFieldsRead": [
+            "data.jwt_token",
+            "message"
+          ],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "getAllChannels",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/pubnub-channels/list/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "authorization"
+          },
+          "body": [
+            "name",
+            "mail",
+            "number",
+            "unique_id",
+            "user_data",
+            "anon_client_uuid?",
+            "...getMergeParams()"
+          ],
+          "responseFieldsRead": [
+            "customer_mail",
+            "customer_name",
+            "customer_number",
+            "message",
+            "pseudo_name",
+            "uuid"
+          ],
+          "onError": "shows a toast, returns []"
+        },
+        {
+          "function": "getAgentTeamApi",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/agent-team/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()"
+          },
+          "body": [
+            "user_data"
+          ],
+          "responseFieldsRead": [
+            "message"
+          ],
+          "onError": "shows a toast, returns []"
+        },
+        {
+          "function": "getGreetingQuestions",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/chat-bot/welcome/get-welcome/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "authorization"
+          },
+          "body": [
+            "company_id",
+            "bot_id"
+          ],
+          "responseFieldsRead": [
+            "data",
+            "message"
+          ],
+          "onError": "shows a toast, returns []"
+        },
+        {
+          "function": "getGreetingQuestions",
+          "file": "config/helloApi.ts",
+          "method": "GET",
+          "base": "HELLO_HOST_URL",
+          "path": "/chat-gpt/greeting/",
+          "query": [
+            "company_id",
+            "bot_id"
+          ],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "authorization"
+          },
+          "body": [],
+          "responseFieldsRead": [
+            "data",
+            "message"
+          ],
+          "onError": "shows a toast, returns []"
+        },
+        {
+          "function": "saveClientDetails",
+          "file": "config/helloApi.ts",
+          "method": "PUT",
+          "base": "HELLO_HOST_URL",
+          "path": "/v2/client/{clientId}",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()"
+          },
+          "body": [
+            "(variable) payload"
+          ],
+          "responseFieldsRead": [
+            "data",
+            "message"
+          ],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "getHelloChatHistoryApi",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/get-history/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()",
+            "content-type": "\"application/json\""
+          },
+          "body": [
+            "channel",
+            "origin",
+            "page_size",
+            "start_from",
+            "user_data"
+          ],
+          "responseFieldsRead": [
+            "message"
+          ],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "getFullMessageApi",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/get-history/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()",
+            "content-type": "\"application/json\""
+          },
+          "body": [
+            "channel",
+            "message_id",
+            "origin",
+            "user_data"
+          ],
+          "responseFieldsRead": [
+            "message"
+          ],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "getFullMessageV3Api",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/v3/get-history/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()",
+            "content-type": "\"application/json\""
+          },
+          "body": [
+            "channel",
+            "message_id",
+            "origin",
+            "page_size",
+            "start_from",
+            "user_data"
+          ],
+          "responseFieldsRead": [
+            "message",
+            "message.message.content"
+          ],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "getRoutingRegion",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/routing-region/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "`${getLocalStorage('WidgetId')}`",
+            "content-type": "\"application/json\""
+          },
+          "body": [
+            "user_data"
+          ],
+          "responseFieldsRead": [],
+          "onError": "returns null"
+        },
+        {
+          "function": "initializeHelloChat",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/widget-info/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "`${getLocalStorage('WidgetId')}`",
+            "content-type": "\"application/json\""
+          },
+          "body": [
+            "user_data"
+          ],
+          "responseFieldsRead": [],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "sendMessageToHelloApi",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/v2/send/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()",
+            "content-type": "\"application/json\""
+          },
+          "body": [
+            "type",
+            "widget_msg_id",
+            "trial_company_id?",
+            "message_type",
+            "content",
+            "channelDetail?",
+            "chat_id",
+            "replied_on?",
+            "bot_id?",
+            "bot_type?",
+            "session_id?",
+            "conversations?",
+            "user_data",
+            "sessionVariables"
+          ],
+          "responseFieldsRead": [
+            "data",
+            "data.uuid"
+          ],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "uploadAttachmentToHello",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/v2/upload/",
+          "query": [
+            "type",
+            "inbox_id"
+          ],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()",
+            "content-type": "'multipart/form-data'"
+          },
+          "body": [
+            "(variable) formData"
+          ],
+          "responseFieldsRead": [],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "getClientToken",
+          "file": "config/helloApi.ts",
+          "method": "GET",
+          "base": "HELLO_HOST_URL",
+          "path": "/web-rtc/get-client-token/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()"
+          },
+          "body": [],
+          "responseFieldsRead": [
+            "data",
+            "data.jwt_token"
+          ],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "getCallToken",
+          "file": "config/helloApi.ts",
+          "method": "GET",
+          "base": "HELLO_HOST_URL",
+          "path": "/web-rtc/get-call-token/",
+          "query": [
+            "channel"
+          ],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()"
+          },
+          "body": [],
+          "responseFieldsRead": [
+            "data",
+            "data.jwt_token"
+          ],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "addDomainToHello",
+          "file": "config/helloApi.ts",
+          "method": "PUT",
+          "base": "HELLO_HOST_URL",
+          "path": "/add-domain/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()",
+            "content-type": "'application/json'"
+          },
+          "body": [
+            "dom",
+            "user_data",
+            "event_data"
+          ],
+          "responseFieldsRead": [],
+          "onError": "returns null"
+        },
+        {
+          "function": "deleteReadReceipt",
+          "file": "config/helloApi.ts",
+          "method": "DELETE",
+          "base": "HELLO_HOST_URL",
+          "path": "/read-receipt/{channelId}",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()",
+            "content-type": "'application/json'"
+          },
+          "body": [],
+          "responseFieldsRead": [],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "submitFeedback",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "HELLO_HOST_URL",
+          "path": "/receive-feedback/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "getAuthorization()",
+            "content-type": "'application/json'"
+          },
+          "body": [
+            "feedback_msg",
+            "rating",
+            "token",
+            "type",
+            "id",
+            "user_data"
+          ],
+          "responseFieldsRead": [],
+          "onError": "shows a toast, returns null"
+        },
+        {
+          "function": "subscribeForFCMPushNotification",
+          "file": "config/helloApi.ts",
+          "method": "POST",
+          "base": "PUSH_NOTIFICATION_URL",
+          "path": "/add-user-fcm-token/",
+          "query": [],
+          "client": "helloInterceptor",
+          "headers": {
+            "authorization": "jwtToken",
+            "content-type": "'application/json'"
+          },
+          "body": [
+            "(variable) data"
+          ],
+          "responseFieldsRead": [],
+          "onError": "rethrows"
+        }
+      ]
+    }
+  ],
+  "region": {
+    "file": "config/regionConfig.ts",
+    "helloHost": {
+      "getter": "getHelloHostUrl",
+      "env": "NEXT_PUBLIC_MSG91_HOST_URL",
+      "stageOverride": "https://stageapi.phone91.com",
+      "label": "Hello REST base URL"
+    },
+    "socket": {
+      "getter": "getSocketUrl",
+      "env": "NEXT_PUBLIC_SOCKET_URL",
+      "stageOverride": "https://stagechat.phone91.com",
+      "label": "chat socket URL"
+    },
+    "setRegionUrls": "nextRegionUrl?: string | null, nextSocketUrl?: string | null",
+    "stageSwitch": "?env=stage on the iframe URL"
+  },
+  "sockets": [
+    {
+      "file": "hooks/socketManager.js",
+      "library": "socket.io-client",
+      "urlEnv": "NEXT_PUBLIC_SOCKET_URL",
+      "regionRouted": true,
+      "stageOverride": "https://stagechat.phone91.com",
+      "connectOptions": "{ auth: { token: jwtToken }, transports: ['websocket', 'polling'], reconnection: true, timeout: 20000, autoConnect: true, }",
+      "emits": [
+        "subscribe",
+        "unsubscribe"
+      ],
+      "listens": [
+        "connect",
+        "disconnect",
+        "reconnect",
+        "connect_error"
+      ]
+    },
+    {
+      "file": "hooks/notifications/notificationSocketManager.ts",
+      "library": "socket.io-client",
+      "urlEnv": "NEXT_PUBLIC_NOTIFICATOIN_SOCKET_URL",
+      "regionRouted": false,
+      "stageOverride": "https://notifications.phone91.com",
+      "connectOptions": "{ auth: { token: jwtToken }, transports: ['websocket', 'polling'], reconnection: true, timeout: 20000, autoConnect: true, }",
+      "emits": [
+        "subscribe",
+        "unsubscribe"
+      ],
+      "listens": [
+        "connect",
+        "disconnect",
+        "connect_error"
+      ]
+    }
+  ],
+  "socketMessages": {
+    "file": "hooks/socketEventHandler.ts",
+    "events": [
+      "NewPublish",
+      "Typing"
+    ],
+    "messageTypes": [
+      "chat",
+      "assign",
+      "feedback",
+      "block",
+      "new-channel",
+      "update",
+      "typing",
+      "not-typing"
+    ]
+  },
+  "embedScripts": [
+    {
+      "file": "public/chat-widget.js",
+      "globals": [
+        "__HELLO_WIDGET_LOADED__",
+        "chatWidget",
+        "initChatWidget"
+      ],
+      "messagesHandledFromIframe": [
+        "MINIMIZE_CHATBOT",
+        "CLOSE_CHATBOT",
+        "OPEN_CHATBOT",
+        "ENTER_FULL_SCREEN_CHATBOT",
+        "EXIT_FULL_SCREEN_CHATBOT",
+        "interfaceLoaded",
+        "initializeHelloChat_failed",
+        "hide_widget",
+        "launch_widget",
+        "downloadAttachment",
+        "setDataInLocal",
+        "uuid",
+        "PUSH_NOTIFICATION",
+        "LAUNCHER_MESSAGE_PREVIEW",
+        "ENABLE_DOMAIN_TRACKING",
+        "SET_BADGE_COUNT",
+        "SHOW_STARTER_QUESTION",
+        "HIDE_STARTER_QUESTION",
+        "TICKET_UNREAD_COUNT",
+        "RELOAD_PARENT"
+      ],
+      "messagesSentToIframe": [
+        "ADD_COBROWSE_SCRIPT",
+        "parent-route-changed",
+        "CHATBOT_OPEN",
+        "CHATBOT_CLOSE",
+        "STARTER_QUESTION_OPTION_CLICKED",
+        "helloData",
+        "helloRunTimeData",
+        "askAi",
+        "SET_VARIABLES_FOR_BOT",
+        "UPDATE_USER_DATA_SEGMENTO",
+        "ADD_USER_EVENT_SEGMENTO",
+        "SEND_INITIAL_MESSAGE",
+        "SHOW_TICKET",
+        "GET_TICKET_UNREAD_COUNT",
+        "SHUTDOWN_CHATBOT",
+        "OPEN_WITH_NOTIFICATION"
+      ],
+      "methods": [
+        "initChatWidget(data, delay = 0)",
+        "SendDataToBot(data)",
+        "addCustomData(data)",
+        "modifyCustomData(data)",
+        "addUserEvent(data)",
+        "open(id = \"\")",
+        "openWithMessage(message = \"\", autoSend = true, alwaysNewChat = true)",
+        "close()",
+        "hide()",
+        "show()",
+        "toggleWidget()",
+        "handlePushNotification(data)",
+        "showTicket(id)",
+        "getTicketUnreadCount(id)",
+        "shutdown()"
+      ],
+      "defaultConfig": "{ type: 'popup', height: 'min(724px, calc(100% - 40px))', heightUnit: '', width: '440', widthUnit: 'px', buttonName: '' }",
+      "optionsRead": [
+        "askAi",
+        "config",
+        "hideCloseButton",
+        "hide_launcher",
+        "iconColor",
+        "icon_bottom_margin",
+        "icon_position",
+        "isMobileSDK",
+        "launch_widget",
+        "parentId",
+        "previewLinks",
+        "starter_question",
+        "starter_question_text",
+        "variables"
+      ]
+    }
+  ],
+  "widgetInfoFields": [
+    {
+      "path": "bot_id",
+      "readIn": [
+        "components/Chatbot/hooks/useHelloEffects.ts"
+      ]
+    },
+    {
+      "path": "bot_type",
+      "readIn": [
+        "components/Chatbot/hooks/useHelloEffects.ts"
+      ]
+    },
+    {
+      "path": "company_id",
+      "readIn": [
+        "components/Chatbot/hooks/useHelloEffects.ts",
+        "components/Chatbot/hooks/useHelloIntegration.ts",
+        "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts",
+        "hooks/notifications/notificationSocket.ts",
+        "hooks/socket.js"
+      ]
+    },
+    {
+      "path": "demo_widget",
+      "readIn": [
+        "components/Chatbot/hooks/useHelloEffects.ts",
+        "components/Chatbot/hooks/useHelloIntegration.ts"
+      ]
+    },
+    {
+      "path": "event_channels",
+      "readIn": [
+        "hooks/socket.js",
+        "hooks/socketEventEmitter.ts"
+      ]
+    },
+    {
+      "path": "feedback_text",
+      "readIn": [
+        "components/Hello/RenderHelloFeedbackMessage.tsx"
+      ]
+    },
+    {
+      "path": "hide_launcher",
+      "readIn": [
+        "components/Chatbot/hooks/useHelloEffects.ts"
+      ]
+    },
+    {
+      "path": "inbox_id",
+      "readIn": [
+        "components/Interface-Chatbot/ChatbotTextField.tsx"
+      ]
+    },
+    {
+      "path": "launch_widget",
+      "readIn": [
+        "components/Chatbot/hooks/useHelloEffects.ts"
+      ]
+    },
+    {
+      "path": "logo.path",
+      "readIn": [
+        "components/Hello/RenderHelloFeedbackMessage.tsx"
+      ]
+    },
+    {
+      "path": "primary_color",
+      "readIn": [
+        "components/Chatbot/hooks/useHelloEffects.ts"
+      ]
+    },
+    {
+      "path": "show_msg91",
+      "readIn": [
+        "components/Interface-Chatbot/ChatbotDrawer.tsx"
+      ]
+    },
+    {
+      "path": "show_widget_form",
+      "readIn": [
+        "components/Chatbot/Chatbot.tsx",
+        "components/Chatbot/hooks/useHelloIntegration.ts"
+      ]
+    },
+    {
+      "path": "tagline",
+      "readIn": [
+        "components/Interface-Chatbot/ChatbotDrawer.tsx"
+      ]
+    },
+    {
+      "path": "team.id",
+      "readIn": [
+        "components/Chatbot/hooks/useReduxManagement.ts"
+      ]
+    },
+    {
+      "path": "teams.id",
+      "readIn": [
+        "components/Chatbot/hooks/useHelloEffects.ts"
+      ]
+    },
+    {
+      "path": "voice_call_widget",
+      "readIn": [
+        "components/Chatbot/hooks/useHelloEffects.ts",
+        "components/Interface-Chatbot/CallButton.tsx",
+        "components/Interface-Chatbot/ChatbotDrawer.tsx"
+      ]
+    }
+  ],
+  "helloFlow": {
+    "storageKeys": [
+      "HelloCallToken",
+      "HelloClientToken",
+      "JwtTokenForSocket",
+      "WidgetId",
+      "a_clientId",
+      "client",
+      "k_clientId",
+      "userData"
+    ],
+    "authorization": {
+      "widgetOnly": "authorization: <WidgetId>",
+      "withClient": "`${widgetId}:${clientId}`",
+      "clientId": "k_clientId, else a_clientId"
+    },
+    "userDataExcludes": [
+      "name"
+    ],
+    "routingRegionFieldsRead": [
+      "region_url",
+      "socket_url"
+    ],
+    "pageSize": 30,
+    "send": {
+      "messageTypes": [
+        "text",
+        "voice_call",
+        "attachment",
+        "text-attachment"
+      ],
+      "channelDetailKeys": [
+        "call_enabled",
+        "uuid",
+        "unique_id",
+        "country",
+        "pseudo_name",
+        "presence_channel",
+        "country_iso2",
+        "chatInputSubmitted",
+        "is_blocked",
+        "customer_name",
+        "customer_number",
+        "customer_mail",
+        "team_id",
+        "new",
+        "channel_hex"
+      ],
+      "responseFieldsRead": [
+        "channel",
+        "id",
+        "presence_channel"
+      ],
+      "preSubscribeTimeoutMs": 2000,
+      "newChannelIdTemplate": "`ch-comp-${companyId}.${uuid}`"
+    },
+    "channelList": {
+      "fields": [
+        "customer_name",
+        "customer_number",
+        "customer_mail",
+        "unique_id",
+        "uuid",
+        "channels",
+        "call_enabled",
+        "country",
+        "country_iso2",
+        "presence_channel",
+        "pseudo_name",
+        "city",
+        "region",
+        "ip"
+      ],
+      "channelFields": [
+        "id",
+        "channel",
+        "team_id",
+        "assigned_to",
+        "is_closed",
+        "unread_count",
+        "widget_unread_count",
+        "cc_unread_count",
+        "assigned_id",
+        "assigned_type",
+        "last_message",
+        "total_message_count",
+        "is_peer_channel",
+        "is_blocked",
+        "peer_unread_count",
+        "channel_peers"
+      ]
+    },
+    "socket": {
+      "userChannelTemplate": "`ch-comp-${company_id}-${clientId}`",
+      "notificationChannelTemplate": "`ch-comp-${company_id}.${uuid}`",
+      "subscribeAlso": [
+        "channels[].channel of the channel list",
+        "widget-info event_channels[]"
+      ],
+      "typing": {
+        "events": [
+          "typing",
+          "not-typing"
+        ],
+        "payloadKeys": [
+          "channel",
+          "data"
+        ],
+        "dataKeys": [
+          "action",
+          "channel"
+        ],
+        "channel": "the widget-info event_channels[] entry that contains \"typing\""
+      },
+      "newPublish": {
+        "envelopeFieldsRead": [
+          "company_id",
+          "id",
+          "message",
+          "timetoken"
+        ],
+        "voiceStatusesShown": [
+          "completed",
+          "no_answer",
+          "in-progress"
+        ],
+        "messageFieldsRead": [
+          "assignee_id",
+          "assignee_type",
+          "cc_unread_count",
+          "channel",
+          "channel_details",
+          "chat_id",
+          "client_id",
+          "client_sender_id",
+          "content",
+          "created_at",
+          "current",
+          "customer_name",
+          "id",
+          "last_message",
+          "message_type",
+          "new_event",
+          "ticket_id",
+          "timetoken",
+          "type",
+          "value",
+          "widget_unread_count"
+        ],
+        "ownMessageRule": "chat_id present and (client_sender_id missing or equal to this client id)"
+      },
+      "typingInbound": {
+        "fieldsRead": [
+          "channel",
+          "type",
+          "action"
+        ]
+      }
+    }
+  },
+  "bridge": {
+    "helloRuntimeKeysRead": [
+      "fullScreen",
+      "show_widget_form",
+      "tagline",
+      "themeColor",
+      "variables"
+    ],
+    "sdkConfigKeys": [
+      "customTheme",
+      "theme"
+    ],
+    "handledByIframe": [
+      {
+        "type": "ADD_COBROWSE_SCRIPT",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "ADD_USER_EVENT_SEGMENTO",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "CHATBOT_CLOSE",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "CHATBOT_OPEN",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "GET_TICKET_UNREAD_COUNT",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "OPEN_WITH_NOTIFICATION",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "SEND_INITIAL_MESSAGE",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "SET_VARIABLES_FOR_BOT",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "SHOW_TICKET",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "SHUTDOWN_CHATBOT",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "STARTER_QUESTION_OPTION_CLICKED",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "UPDATE_USER_DATA_SEGMENTO",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "helloData",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "helloRunTimeData",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "parent-route-changed",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      }
+    ],
+    "emittedToParent": [
+      {
+        "type": "CLOSE_CHATBOT",
+        "files": [
+          "app/error.tsx",
+          "components/Interface-Chatbot/ChatbotDrawer.tsx",
+          "components/Interface-Chatbot/ChatbotHeader.tsx"
+        ]
+      },
+      {
+        "type": "ENABLE_DOMAIN_TRACKING",
+        "files": [
+          "components/Chatbot/hooks/useHelloEffects.ts"
+        ]
+      },
+      {
+        "type": "HIDE_STARTER_QUESTION",
+        "files": [
+          "components/Chatbot/hooks/useHelloIntegration.ts"
+        ]
+      },
+      {
+        "type": "LAUNCHER_MESSAGE_PREVIEW",
+        "files": [
+          "hooks/notifications/notificationSocketEventHandler.tsx"
+        ]
+      },
+      {
+        "type": "MINIMIZE_CHATBOT",
+        "files": [
+          "components/Interface-Chatbot/ChatbotHeader.tsx"
+        ]
+      },
+      {
+        "type": "OPEN_CHATBOT",
+        "files": [
+          "components/Chatbot/hooks/HelloVoiceService.ts",
+          "components/Chatbot/hooks/useHelloEffects.ts"
+        ]
+      },
+      {
+        "type": "PUSH_NOTIFICATION",
+        "files": [
+          "hooks/notifications/notificationSocketEventHandler.tsx"
+        ]
+      },
+      {
+        "type": "RELOAD_PARENT",
+        "files": [
+          "hooks/CORE/eventHandlers/localStorage/localStorageEventsHandler.ts"
+        ]
+      },
+      {
+        "type": "SET_BADGE_COUNT",
+        "files": [
+          "components/Chatbot/hooks/useHelloEffects.ts",
+          "store/hello/helloReducer.ts"
+        ]
+      },
+      {
+        "type": "SHOW_STARTER_QUESTION",
+        "files": [
+          "components/Chatbot/hooks/useHelloEffects.ts"
+        ]
+      },
+      {
+        "type": "TICKET_UNREAD_COUNT",
+        "files": [
+          "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts"
+        ]
+      },
+      {
+        "type": "downloadAttachment",
+        "files": [
+          "components/Interface-Chatbot/Messages/ImageWithFallback.tsx"
+        ]
+      },
+      {
+        "type": "hide_widget",
+        "files": [
+          "components/Chatbot/hooks/useHelloEffects.ts"
+        ]
+      },
+      {
+        "type": "initializeHelloChat_failed",
+        "files": [
+          "components/Chatbot/hooks/useHelloEffects.ts"
+        ]
+      },
+      {
+        "type": "interfaceLoaded",
+        "files": [
+          "components/Chatbot-Wrapper/ChatbotWrapper.tsx"
+        ]
+      },
+      {
+        "type": "launch_widget",
+        "files": [
+          "components/Chatbot/hooks/useHelloEffects.ts"
+        ]
+      },
+      {
+        "type": "setDataInLocal",
+        "files": [
+          "components/Chatbot/hooks/useHelloEffects.ts",
+          "utils/utilities.js"
+        ]
+      },
+      {
+        "type": "uuid",
+        "files": [
+          "components/Chatbot/hooks/useHelloEffects.ts"
+        ]
+      }
+    ],
+    "helloInitKeysRead": [
+      "mail",
+      "name",
+      "number",
+      "sdkConfig",
+      "unique_id",
+      "user_jwt_token",
+      "variables",
+      "widgetToken"
+    ]
+  },
+  "inventory": {
+    "routes": [
+      {
+        "route": "/chatbot/[chatbotId]",
+        "file": "app/chatbot/[chatbotId]/page.tsx"
+      },
+      {
+        "route": "/chatbot",
+        "file": "app/chatbot/page.tsx"
+      },
+      {
+        "route": "/",
+        "file": "app/page.tsx"
+      }
+    ],
+    "components": [
+      {
+        "file": "components/AppWrapper.tsx",
+        "exports": [
+          "AppWrapper",
+          "ThemeContext"
+        ]
+      },
+      {
+        "file": "components/Chatbot-Wrapper/ChatbotWrapper.tsx",
+        "exports": [
+          "ChatContext"
+        ]
+      },
+      {
+        "file": "components/Chatbot/Chatbot.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/FormComponent.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Hello/AppleInteractiveMessage.tsx",
+        "exports": [
+          "APPLE_INTERACTIVE_TYPES",
+          "AppleInteractiveMessage",
+          "detectAppleInteractiveType",
+          "getAppleFeatureData",
+          "getAppleInteractiveData",
+          "getAppleInteractivePreviewText",
+          "isSelfContainedAppleMessage"
+        ]
+      },
+      {
+        "file": "components/Hello/RenderHelloAttachmentMessage.tsx",
+        "exports": [
+          "RenderHelloAttachmentMessage"
+        ]
+      },
+      {
+        "file": "components/Hello/RenderHelloFeedbackMessage.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Hello/RenderHelloInteractiveMessage.tsx",
+        "exports": [
+          "RenderHelloInteractiveMessage"
+        ]
+      },
+      {
+        "file": "components/Hello/RenderHelloVedioCallMessage.tsx",
+        "exports": [
+          "RenderHelloVedioCallMessage"
+        ]
+      },
+      {
+        "file": "components/Hello/callUI.tsx",
+        "exports": [
+          "CallUI"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/CallButton.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Interface-Chatbot/ChatbotDrawer.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Interface-Chatbot/ChatbotHeader.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Interface-Chatbot/ChatbotTextField.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Interface-Chatbot/EmojiSelector.tsx",
+        "exports": [
+          "EmojiSelector"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/Interface-Markdown/CodeBlock.tsx",
+        "exports": [
+          "CodeBlock"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/Interface-Markdown/InterfaceMarkdown.tsx",
+        "exports": [
+          "InterfaceMarkdown"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/Interface-Markdown/MarkdownUtitily.tsx",
+        "exports": [
+          "Anchor",
+          "Code"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/InterfaceChatbot.tsx",
+        "exports": [
+          "MessageContext"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/Messages/DateGroup.tsx",
+        "exports": [
+          "DateGroup"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/Messages/HumanOrBotMessage.tsx",
+        "exports": [
+          "HumanOrBotMessageCard"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/Messages/ImageWithFallback.tsx",
+        "exports": [
+          "ImageWithFallback"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/Messages/Message.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Interface-Chatbot/Messages/MessageList.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Interface-Chatbot/Messages/MessageTime.tsx",
+        "exports": [
+          "MessageTime"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/Messages/ReadMoreText.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Interface-Chatbot/Messages/RepliedMessage.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Interface-Chatbot/Messages/UserMessage.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Interface-Chatbot/Messages/VoiceCallMessage.tsx",
+        "exports": [
+          "VoiceCallMessage"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/MoveToDownButton.tsx",
+        "exports": [
+          "MoveToDownButton"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/NotificationPage.tsx",
+        "exports": []
+      },
+      {
+        "file": "components/Interface-Chatbot/QuickActionsMenu.tsx",
+        "exports": [
+          "QuickActionsMenu"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/ReplyPreview.tsx",
+        "exports": [
+          "ReplyPreview"
+        ]
+      },
+      {
+        "file": "components/Interface-Chatbot/contexts/ReplyContext.tsx",
+        "exports": [
+          "ReplyProvider",
+          "useReplyContext"
+        ]
+      }
+    ],
+    "hooks": [
+      {
+        "file": "components/Chatbot/hooks/HelloVoiceService.ts",
+        "exports": [
+          "helloVoiceService"
+        ]
+      },
+      {
+        "file": "components/Chatbot/hooks/useCallUI.ts",
+        "exports": [
+          "useCallUI"
+        ]
+      },
+      {
+        "file": "components/Chatbot/hooks/useChatActions.ts",
+        "exports": [
+          "useChatActions"
+        ]
+      },
+      {
+        "file": "components/Chatbot/hooks/useColor.ts",
+        "exports": [
+          "useColor"
+        ]
+      },
+      {
+        "file": "components/Chatbot/hooks/useHelloEffects.ts",
+        "exports": [
+          "useHelloEffects"
+        ]
+      },
+      {
+        "file": "components/Chatbot/hooks/useHelloIntegration.ts",
+        "exports": [
+          "useFetchChannels",
+          "useFetchHelloPreviousHistory",
+          "useGetMoreHelloChats",
+          "useHelloContext",
+          "useHelloMessages",
+          "useHelloTimeout",
+          "useOnSendHello",
+          "useSendMessageToHello"
+        ]
+      },
+      {
+        "file": "components/Chatbot/hooks/useReduxEffects.ts",
+        "exports": [
+          "useReduxEffects"
+        ]
+      },
+      {
+        "file": "components/Chatbot/hooks/useReduxManagement.ts",
+        "exports": [
+          "useReduxStateManagement"
+        ]
+      },
+      {
+        "file": "components/Chatbot/hooks/useScreenSize.ts",
+        "exports": [
+          "useScreenSize"
+        ]
+      },
+      {
+        "file": "components/Chatbot/hooks/useTabData.ts",
+        "exports": [
+          "useTabData"
+        ]
+      },
+      {
+        "file": "components/Chatbot/hooks/useTabVisibility.ts",
+        "exports": [
+          "useTabVisibility"
+        ]
+      },
+      {
+        "file": "hooks/CORE/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts",
+        "exports": [
+          "useEmbeddingScriptEventHandler"
+        ]
+      },
+      {
+        "file": "hooks/CORE/eventHandlers/localStorage/localStorageEventsHandler.ts",
+        "exports": [
+          "useLocalStorageEventHandler"
+        ]
+      },
+      {
+        "file": "hooks/HELLO/eventHandlers/embeddingScript/embeddingScriptEventHandler.ts",
+        "exports": [
+          "useHandleHelloEmbeddingScriptEvents"
+        ]
+      },
+      {
+        "file": "hooks/HELLO/eventHandlers/localStorage/localStorageEventsHandler.ts",
+        "exports": [
+          "useHelloLocalStorageEventHandlers"
+        ]
+      },
+      {
+        "file": "hooks/coBrowser/CBManger.ts",
+        "exports": [
+          "CBManger"
+        ]
+      },
+      {
+        "file": "hooks/notifications/notificationSocket.ts",
+        "exports": [
+          "useNotificationSocket"
+        ]
+      },
+      {
+        "file": "hooks/notifications/notificationSocketEventHandler.tsx",
+        "exports": [
+          "useNotificationSocketEventHandler"
+        ]
+      },
+      {
+        "file": "hooks/notifications/notificationSocketManager.ts",
+        "exports": [
+          "socketManager"
+        ]
+      },
+      {
+        "file": "hooks/socket.js",
+        "exports": [
+          "useSocket"
+        ]
+      },
+      {
+        "file": "hooks/socketEventEmitter.ts",
+        "exports": [
+          "useTypingStatus"
+        ]
+      },
+      {
+        "file": "hooks/socketEventHandler.ts",
+        "exports": [
+          "useSocketEvents"
+        ]
+      },
+      {
+        "file": "hooks/socketManager.js",
+        "exports": [
+          "socketManager"
+        ]
+      },
+      {
+        "file": "hooks/useTimeUpdate.js",
+        "exports": [
+          "useTimeUpdate"
+        ]
+      }
+    ],
+    "store": [
+      {
+        "file": "store/appInfo/appInfoReducer.ts",
+        "exports": [
+          "initialState",
+          "reducers"
+        ]
+      },
+      {
+        "file": "store/appInfo/appInfoSlice.ts",
+        "exports": [
+          "resetAppInfoReducer",
+          "setDataInAppInfoReducer"
+        ]
+      },
+      {
+        "file": "store/chat/chatReducerV2.ts",
+        "exports": [
+          "chatReducerV2",
+          "initialChatState"
+        ]
+      },
+      {
+        "file": "store/chat/chatSlice.ts",
+        "exports": [
+          "addNotification",
+          "moveThreadMessages",
+          "removeNotification",
+          "setChatsLoading",
+          "setData",
+          "setHelloEventMessage",
+          "setImages",
+          "setInitialMessages",
+          "setLoading",
+          "setNewMessage",
+          "setNotifications",
+          "setOpenHelloForm",
+          "setPaginateMessages",
+          "setSubThreadId",
+          "setToggleDrawer",
+          "setTyping",
+          "updateHelloMessage"
+        ]
+      },
+      {
+        "file": "store/combineReducer.js",
+        "exports": [
+          "rootReducer"
+        ]
+      },
+      {
+        "file": "store/draftData/draftDataSlice.ts",
+        "exports": [
+          "resetDraftDataReducer",
+          "setDataInDraftReducer",
+          "setVariablesForHelloBot"
+        ]
+      },
+      {
+        "file": "store/hello/helloReducer.ts",
+        "exports": [
+          "initialState",
+          "reducers"
+        ]
+      },
+      {
+        "file": "store/hello/helloSlice.ts",
+        "exports": [
+          "addChannel",
+          "changeChannelAssigned",
+          "moveChannelToTop",
+          "setAgentTeams",
+          "setChannel",
+          "setChannelBlockedStatus",
+          "setChannelClosedStatus",
+          "setChannelListData",
+          "setGreeting",
+          "setHelloClientInfo",
+          "setHelloConfig",
+          "setHelloKeysData",
+          "setJwtToken",
+          "setUnReadCount",
+          "setWidgetInfo"
+        ]
+      },
+      {
+        "file": "store/index.js",
+        "exports": [
+          "getInfoParametersFromUrl",
+          "initializeStore",
+          "persistor",
+          "store"
+        ]
+      },
+      {
+        "file": "store/useTypedHooks.ts",
+        "exports": [
+          "useAppDispatch",
+          "useAppSelector"
+        ]
+      }
+    ],
+    "utils": [
+      {
+        "file": "hoc/addUrlDataHoc.tsx",
+        "exports": [
+          "addUrlDataHoc"
+        ]
+      },
+      {
+        "file": "hoc/theme.js",
+        "exports": [
+          "generateTheme"
+        ]
+      },
+      {
+        "file": "utils/ChatbotUtility.ts",
+        "exports": [
+          "GetSessionStorageData",
+          "SetSessionStorage"
+        ]
+      },
+      {
+        "file": "utils/appUtility.js",
+        "exports": [
+          "CustomSuspense",
+          "supportsLookbehind"
+        ]
+      },
+      {
+        "file": "utils/dataConvertWrappers/makeGenericDataFormatUtility.tsx",
+        "exports": []
+      },
+      {
+        "file": "utils/deepCheckSelector.ts",
+        "exports": [
+          "isEqual",
+          "useCustomSelector"
+        ]
+      },
+      {
+        "file": "utils/emitEventsToParent/emitEventsToParent.tsx",
+        "exports": [
+          "emitEventToParent"
+        ]
+      },
+      {
+        "file": "utils/enums.ts",
+        "exports": [
+          "PAGE_SIZE"
+        ]
+      },
+      {
+        "file": "utils/helloInterceptor.ts",
+        "exports": [
+          "axios"
+        ]
+      },
+      {
+        "file": "utils/middlewareExperiments.ts",
+        "exports": [
+          "mwSend",
+          "mwVariant"
+        ]
+      },
+      {
+        "file": "utils/preSubscribedChannels.ts",
+        "exports": [
+          "consumePreSubscribed",
+          "markPreSubscribed"
+        ]
+      },
+      {
+        "file": "utils/readMore.ts",
+        "exports": [
+          "SHOW_MORE_FIELD",
+          "extractFullMessageText",
+          "hasMoreContent",
+          "readShowMore"
+        ]
+      },
+      {
+        "file": "utils/safeStorage.ts",
+        "exports": [
+          "safeLocalStorage",
+          "safeSessionStorage"
+        ]
+      },
+      {
+        "file": "utils/storageUtility.ts",
+        "exports": [
+          "STORAGE_OPTIONS",
+          "createNoopStorage",
+          "createWidgetScopedLocalStorage"
+        ]
+      },
+      {
+        "file": "utils/themeUtility.js",
+        "exports": [
+          "getGradientBackground",
+          "isColorLight",
+          "withAlpha"
+        ]
+      },
+      {
+        "file": "utils/utilities.js",
+        "exports": [
+          "cleanObject",
+          "extractSessionId",
+          "formatTime",
+          "generateChannelId",
+          "generateNewId",
+          "getLocalStorage",
+          "linkify",
+          "playMessageRecivedSound",
+          "removeFromLocalStorage",
+          "setLocalStorage",
+          "splitNumber",
+          "stripHtmlToText"
+        ]
+      }
+    ]
+  }
+}

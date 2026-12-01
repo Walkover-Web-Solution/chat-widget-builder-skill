@@ -1,12 +1,17 @@
 {
   "name": "chat-widget-builder-skill",
-  "owner": { "name": "Saurabh186", "url": "https://github.com/Saurabh186" },
-  "metadata": { "description": "Claude skill for building and customizing embeddable chat widgets." },
+  "owner": {
+    "name": "Walkover Web Solution",
+    "url": "https://github.com/Walkover-Web-Solution"
+  },
+  "metadata": {
+    "description": "Pointer to the chat-widget-builder skill, which now lives at the root of this repository."
+  },
   "plugins": [
     {
       "name": "chat-widget-builder",
       "source": "./plugins/chat-widget-builder",
-      "description": "Build or customize an embeddable chat widget on your own APIs in any frontend stack, with real-time messaging, branding, tests and docs."
+      "description": "Pointer only: the chat-widget-builder skill moved to the repository root. Install it with: npx skills add Walkover-Web-Solution/chat-widget-builder-skill --skill chat-widget-builder"
     }
   ]
 }
