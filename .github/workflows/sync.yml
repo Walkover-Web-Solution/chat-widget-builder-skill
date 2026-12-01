@@ -28,10 +28,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Token for the private widget source is configured
+        env:
+          SOURCE_REPO_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
+        run: |
+          if [ -z "$SOURCE_REPO_TOKEN" ]; then
+            echo "::error title=Sync cannot run::The secret SOURCE_REPO_TOKEN is missing. Walkover-Web-Solution/chat-widget is private; see tools/README.md."
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           repository: Walkover-Web-Solution/chat-widget
           ref: test
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
           path: .source
       - uses: actions/setup-node@v4
         with:

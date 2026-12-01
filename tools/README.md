@@ -62,7 +62,7 @@ Cuts a version for a hand-written change. Add `--affects-existing`, `--update-re
 | What | Where | Needed for |
 | --- | --- | --- |
 | "Allow GitHub Actions to create and approve pull requests" | this repository: Settings, Actions, General, Workflow permissions | step 5; without it the job fails with a permission error |
-| Nothing else | | `chat-widget` is public, so reading it needs no token |
+| Secret `SOURCE_REPO_TOKEN` | this repository → Settings → Secrets and variables → Actions | `chat-widget` is private. Use a fine-grained personal access token (or GitHub App token) with **Contents: Read-only** on `Walkover-Web-Solution/chat-widget` only. Without it the sync workflow fails at its first step with a message saying so. The check workflow does not read the source and needs no token |
 | Optional: a workflow in `chat-widget` that sends `repository_dispatch` (`source-changed`) to this repository on pushes to `test` | `chat-widget`, with a secret holding a token that has Contents read and write on this repository only | syncing within minutes instead of at the next daily run. Not set up |
 
 A pull request opened with the built-in token does not start `check.yml` by itself, which is why the sync job runs the same checks before opening it.
