@@ -45,6 +45,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: The version file the widget deploys matches this repository
+        id: deployed
+        run: |
+          if node tools/publish-version.mjs --source .source --check; then
+            echo "same=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "same=false" >> "$GITHUB_OUTPUT"
+            echo "::error title=Published version file is out of date::public/skill/version.json in Walkover-Web-Solution/chat-widget@test differs from version.json here. Run tools/publish-version.mjs and open a pull request in the widget source (tools/README.md)."
+          fi
       - name: Regenerate references
         id: generate
         run: |
@@ -113,3 +122,6 @@ jobs:
         run: |
           echo "::error::The synced references do not pass validation or tests. A pull request was opened; it needs a person."
           exit 1
+      - name: Fail if the published version file is out of date
+        if: steps.deployed.outputs.same == 'false'
+        run: exit 1

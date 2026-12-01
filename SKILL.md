@@ -31,7 +31,7 @@ If the project contains `.msg91/chat-widget.json` (written by this skill when th
 node <this skill's folder>/scripts/check-version.mjs --marker <project>/.msg91/chat-widget.json
 ```
 
-(`scripts/check-version.sh` does the same and still reports the latest version when Node is missing.) Then tell the user, in plain words and before anything else:
+(`scripts/check-version.sh` does the same and still reports the latest version when Node is missing.) It reads the version file published by the production widget deployment, `https://blacksea.msg91.com/skill/version.json`; for a widget on another environment add `--url <origin of that environment's chat-widget.js>/skill/version.json`. Then tell the user, in plain words and before anything else:
 
 - exit code 0: the integration is up to date. One sentence is enough.
 - exit code 10 or 20: which version the project has, which is the latest, and what changed, release by release, using the script's output. Say clearly which releases affect their existing widget and whether any is required for it to keep working (exit code 20). Ask whether to update now; follow "Updating an existing integration" below.

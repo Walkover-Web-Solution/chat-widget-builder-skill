@@ -33,7 +33,7 @@ An installed copy does not refresh itself, and nothing notifies you about a new 
 
   It lists the releases since your version, which ones affect a widget generated earlier, and which are required for it to keep working. Exit code 0 means up to date, 10 a newer version exists, 20 an update is required, 2 the check could not be done.
 - A scheduled job you set up runs that command (for example in CI) and fails on exit code 20.
-- The MSG91 panel shows the latest version from `version.json`.
+- The MSG91 panel and the check script read the version file the widget's own deployment publishes next to `chat-widget.js`: `https://blacksea.msg91.com/skill/version.json` in production, `<origin of chat-widget.js>/skill/version.json` on any other environment (pass it with `--url`).
 
 To update the skill, run the install command again (or replace the copied folder). To update a project, ask the assistant to update the chat integration: it replaces only the integration file, shows you the differences first if you edited that file, and never changes your UI.
 

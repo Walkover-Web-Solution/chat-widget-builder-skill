@@ -2,7 +2,7 @@
 # Checks whether a newer version of the chat-widget-builder skill exists for this project.
 # Uses the Node script next to this file; without Node it only reports the latest version.
 #   sh check-version.sh [same options as check-version.mjs]
-VERSION_URL="https://raw.githubusercontent.com/Walkover-Web-Solution/chat-widget-builder-skill/main/version.json"
+VERSION_URL="https://blacksea.msg91.com/skill/version.json"
 DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if command -v node >/dev/null 2>&1; then

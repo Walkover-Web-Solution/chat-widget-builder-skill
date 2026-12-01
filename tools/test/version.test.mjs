@@ -291,3 +291,30 @@ test('check-version.sh hands over to the Node script', () => {
     assert.equal(result.status, 10);
     assert.match(result.stdout, /A newer version is available: 2\.0\.0/);
 });
+
+// ---------- the copy the widget deployment publishes ----------
+
+test('publish-version: the copy in the widget source is written from version.json and drift is detected', async () => {
+    const { compareDeployedCopy, writeDeployedCopy } = await import('../publish-version.mjs');
+    const { SOURCE_VERSION_FILE } = await import('../sync/paths.mjs');
+    const fs = await import('node:fs');
+    const source = fs.mkdtempSync(path.join((await import('node:os')).tmpdir(), 'chat-source-'));
+    try {
+        fs.mkdirSync(path.join(source, 'config'));
+        assert.equal(VERSION_URL, 'https://blacksea.msg91.com/skill/version.json', 'published by the widget deployment');
+        assert.equal(compareDeployedCopy(REPO_ROOT, source), 'missing');
+        const target = writeDeployedCopy(REPO_ROOT, source);
+        assert.equal(path.relative(source, target).split(path.sep).join('/'), SOURCE_VERSION_FILE);
+        const authored = fs.readFileSync(path.join(REPO_ROOT, 'version.json'), 'utf8');
+        assert.equal(fs.readFileSync(target, 'utf8'), authored, 'byte-identical copy');
+        assert.equal(compareDeployedCopy(REPO_ROOT, source), 'same');
+        fs.writeFileSync(target, authored.replace('"2.0.0"', '"2.0.1"'));
+        assert.equal(compareDeployedCopy(REPO_ROOT, source), 'different');
+        const cli = (args) => spawnSync(process.execPath, [path.join(REPO_ROOT, 'tools/publish-version.mjs'), '--source', source, ...args], { encoding: 'utf8' });
+        assert.equal(cli(['--check']).status, 1);
+        assert.equal(cli([]).status, 0);
+        assert.equal(cli(['--check']).status, 0);
+    } finally {
+        fs.rmSync(source, { recursive: true, force: true });
+    }
+});

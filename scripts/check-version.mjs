@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const VERSION_URL = 'https://raw.githubusercontent.com/Walkover-Web-Solution/chat-widget-builder-skill/main/version.json';
+const VERSION_URL = 'https://blacksea.msg91.com/skill/version.json';
 const DEFAULT_MARKER = '.msg91/chat-widget.json';
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 

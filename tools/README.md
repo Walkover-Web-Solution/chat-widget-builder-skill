@@ -72,4 +72,28 @@ A pull request opened with the built-in token does not start `check.yml` by itse
 1. Make the change. If it is in `templates/hello-chat-client.js`, update `tools/test/client.test.mjs`.
 2. `npm run skill:release -- --bump ... --summary ... --change ...`
 3. `npm run skill:check` and `npm run skill:test`.
-4. Open a pull request. When it is merged to `main`, `version.json` at its raw URL is what the MSG91 panel and `scripts/check-version.mjs` read; there is no separate publish step.
+4. Open a pull request and merge it to `main`.
+5. Publish the version file (below). Until that is deployed, users do not see the release.
+
+### Publishing the version file
+
+The MSG91 panel and `scripts/check-version.mjs` do not read `version.json` from this repository. They read the copy the widget's own deployment serves from the same origin as the embed script:
+
+| Environment | URL |
+| --- | --- |
+| Production (the `react-main` release line) | `https://blacksea.msg91.com/skill/version.json` |
+| Any other | `<origin of that environment's chat-widget.js>/skill/version.json` |
+
+`version.json` is authored only here. The copy lives in the widget source at `public/skill/version.json` (Next.js serves `public/` from the site root). After a release is merged here:
+
+```bash
+node tools/publish-version.mjs --source ../chat-widget
+```
+
+Run it on a new branch of the widget source, commit the one file and open a pull request there. `chat-widget` has two release lines and a change goes to each in its own pull request: one branch cut from `test` into `test`, and one cut from `react-main` into `react-main`. Production shows the release only when the `react-main` one is deployed. Never edit the copy by hand. The sync workflow fails with "Published version file is out of date" while the copy on `test` differs from `version.json` here.
+
+The panel reads the file from the browser, so the response needs `Access-Control-Allow-Origin`. Static files on `blacksea.msg91.com` already carry `access-control-allow-origin: *` (seen on `chat-widget.js`, the stylesheet and `favicon.ico`); confirm it for this file after the first deployment:
+
+```bash
+curl -sI -H "Origin: https://control.msg91.com" https://blacksea.msg91.com/skill/version.json | grep -i access-control
+```

@@ -13,12 +13,18 @@ export const GENERATED_FILES = ['contract.json', 'api-contract.md', 'embed-and-e
 export const SOURCE_REPOSITORY = 'Walkover-Web-Solution/chat-widget';
 export const SOURCE_BRANCH = 'test';
 
-// Where this skill is published. Everything a user's assistant fetches at run time is here.
+// Where this skill is published. The instructions and the API contract are fetched from here;
+// the version file is fetched from the widget's deployment (below).
 export const SKILL_REPOSITORY = 'Walkover-Web-Solution/chat-widget-builder-skill';
 export const SKILL_BRANCH = 'main';
 export const RAW_BASE = `https://raw.githubusercontent.com/${SKILL_REPOSITORY}/${SKILL_BRANCH}`;
 export const PUBLISHED_CONTRACT_URL = `${RAW_BASE}/${GENERATED_DIR}/contract.json`;
-export const VERSION_URL = `${RAW_BASE}/version.json`;
+// version.json is authored in this repository and published by the widget's own deployment: a copy
+// lives in the widget source (SOURCE_VERSION_FILE, Next.js public/) and is served from the same
+// origin as chat-widget.js. tools/publish-version.mjs writes that copy; nothing else may edit it.
+export const SOURCE_VERSION_FILE = 'public/skill/version.json';
+export const VERSION_PATH = 'skill/version.json'; // relative to the folder of chat-widget.js
+export const VERSION_URL = `https://blacksea.msg91.com/${VERSION_PATH}`; // production
 export const INSTRUCTIONS_URL = `${RAW_BASE}/SKILL.md`;
 export const SKILL_URL = `https://github.com/${SKILL_REPOSITORY}`;
 export const RELEASE_NOTES_URL = `${SKILL_URL}/blob/${SKILL_BRANCH}/CHANGELOG.md`;
