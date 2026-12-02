@@ -1,6 +1,6 @@
 # How the widget itself is built (reading aid)
 
-Use this to find where the widget does something, so the integration layer can do the same. Nothing here is to be rebuilt or changed. The repository's own documents are more detailed and are authoritative: `AGENTS.md`, `docs/architecture.md`, `docs/integrations/hello-api.md`, `docs/modules/realtime.md` and the flows in `docs/flows/`. File-level lists: `generated/component-inventory.md`.
+Use this to find where the widget does something, so the integration layer can do the same. Nothing here is to be rebuilt or changed. The repository's own documents are more detailed and are authoritative: `AGENTS.md`, `docs/architecture.md`, `docs/integrations/hello-api.md`, `docs/modules/realtime.md` and the flows in `docs/flows/`.
 
 ## What it is
 

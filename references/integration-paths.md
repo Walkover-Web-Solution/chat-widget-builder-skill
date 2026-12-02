@@ -18,7 +18,7 @@ Wrappers are logic only. A hook or service that returns state and functions is i
 ## What exists besides this (for reference only)
 
 - **The widget's own embed script** (`generated/embed-and-events.md`): a host page can load it and get the complete widget, UI included, in an iframe. That is the product itself, not something this skill builds on or styles. Mention it when the user would be better served by the ready-made widget; do not build UI around it.
-- **The widget's own source** (`generated/component-inventory.md`): its components and hooks are the widget's UI. Changing them is UI work on the product and is out of scope for this skill.
+- **The widget's own source**: its components and hooks are the widget's UI. Changing them is UI work on the product and is out of scope for this skill.
 
 ## What never to do
 

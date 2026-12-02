@@ -39,7 +39,7 @@ Never do any of these:
 
 ## 4. Keeping the contract and the skill current
 
-- The skill repository regenerates `references/generated/` from the widget's `test` branch with a scheduled workflow, and each change that affects generated integrations gets a version in `version.json` and `CHANGELOG.md`.
+- The chat widget's own repository is the source of truth. It extracts the API contract from its code, and a change to that contract cannot be merged there without a release entry in the version metadata it publishes next to the embed script (`version.json`, `CHANGELOG.md`, `contract.json`, `check-version.mjs` under `/skill/`). The skill repository only copies those files.
 - An installed skill is a copy. It changes only when the user installs it again (`README.md`). Nothing notifies anyone: a user learns about a new version only when an assistant runs `scripts/check-version.mjs` (step 0a of `SKILL.md`), when they look at the MSG91 panel, or from a scheduled job they set up themselves.
 - Step 0b of `SKILL.md` fetches the contract at the start of every run. That brings new API details to an old install, and it needs network access. Without network the bundled snapshot is used and the user is told.
 - The hand-written instructions and the integration template are not fetched at run time. A change to them reaches a user only through an update of the skill, and reaches a project only when its integration file is updated (`SKILL.md`, "Updating an existing integration").

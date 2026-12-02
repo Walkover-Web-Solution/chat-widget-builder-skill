@@ -1,99 +1,73 @@
-# Maintainer tooling
+# Maintaining this skill
 
-Nothing in this folder is used by a user's assistant. It keeps the skill in step with the chat widget's code and cuts versions. Plain Node (22 or newer), no dependencies.
+`tools/` and `.github/` are for maintainers. Users of the skill need none of it.
 
-## Generated and hand-written
+## Where things are authored
 
-| | Generated | Hand-written |
+| | Authored in the widget source (`Walkover-Web-Solution/chat-widget`) | Authored here |
 | --- | --- | --- |
-| Where | `references/generated/` only | everything else |
-| Changed by | `npm run skill:sync` | people, in pull requests |
-| Never touched by automation | | `SKILL.md`, `references/*.md`, `templates/`, `scripts/`, `README.md` |
+| Files | `public/skill/version.json`, `CHANGELOG.md`, `contract.json`, `check-version.mjs` | `SKILL.md`, `references/*.md`, `templates/hello-chat-client.js`, `scripts/write-marker.mjs`, `scripts/check-version.sh` |
+| In this repository | copies: `version.json`, `CHANGELOG.md`, `references/generated/contract.json`, `scripts/check-version.mjs`; plus `references/generated/*.md` rendered from the contract | the originals |
+| Changed by | `npm run skill:sync` only. Never edit them here | people, in pull requests |
 
-`version.json` and `CHANGELOG.md` are written by `tools/release.mjs` (a new entry at the top) and edited by people.
+The widget source is the single source of truth for versions. It extracts the API contract from its own code, refuses a contract change without a release entry, and publishes everything next to the embed script:
+
+| What | Production URL |
+| --- | --- |
+| Version metadata | `https://blacksea.msg91.com/skill/version.json` |
+| Release notes | `https://blacksea.msg91.com/skill/CHANGELOG.md` |
+| Check script | `https://blacksea.msg91.com/skill/check-version.mjs` |
+| API contract | `https://blacksea.msg91.com/skill/contract.json` |
+
+How releases are cut, and the rules for migration steps, are documented there: `docs/skill-versioning.md` in `chat-widget`.
 
 ## Commands
 
-The widget source is another repository (`Walkover-Web-Solution/chat-widget`, branch `test`). Commands that read it need a checkout: pass `--source <dir>` or set `CHAT_WIDGET_SOURCE`.
+Node 22+. No `npm install` needed.
 
 ```bash
 npm run skill:sync -- --source ../chat-widget
 ```
 
-Regenerates `references/generated/` from the source.
+Copies the four published files from the source checkout and renders the generated markdown. `--check` exits 1 when anything differs. `CHAT_WIDGET_SOURCE` can replace `--source`. There is no default path, so a stale checkout is never read by accident.
 
 ```bash
 npm run skill:check -- --source ../chat-widget
 ```
 
-Validates the skill: structure, links, `version.json` against `CHANGELOG.md`, nothing invented in hand-written files, the client template against the contract, no UI files. With a source checkout it also checks that the generated files are current.
+Validates the skill: structure, links, nothing invented in hand-written files, the integration file against the contract, no UI files, published URLs. With a source checkout it also checks the copies are current.
 
 ```bash
 npm run skill:test
 ```
 
-Runs all tests. Those that need the source are skipped, with a message, when `CHAT_WIDGET_SOURCE` is not set.
+Runs the integration file's scenario tests (mocked backend and socket that reject anything outside the contract) and the tests of the scripts. Tests that need the source are skipped, with a message, when `CHAT_WIDGET_SOURCE` is not set.
 
-```bash
-npm run skill:release -- --bump patch --summary "..." --change "..."
-```
+## When the widget's API changes
 
-Cuts a version for a hand-written change. Add `--affects-existing`, `--update-required` and `--step "..."` when it matters to widgets generated earlier.
+1. The change and its release entry are merged in `chat-widget` (its own check enforces the entry).
+2. `.github/workflows/sync.yml` here (daily, on demand, or on a `repository_dispatch` of type `source-changed`) checks out the source, runs the sync, and if anything changed opens or updates a pull request from `sync/source` containing only the copies and the rendered markdown.
+3. It then runs validation and tests. If the widget's contract now differs from what `templates/hello-chat-client.js` implements, they fail and name the call or event; the pull request is still opened so the failure is visible, and the run fails. Update the integration file and the hand-written references in that pull request.
+4. Merge. Users get the new integration file when they update the skill; their projects learn about the release from the published `version.json`.
 
-## Automation
+A release that needs a new integration file is only useful to users once step 4 is merged, so do steps 1 and 4 close together, and say in the release's `update_steps` to install the latest skill first.
 
-`.github/workflows/check.yml` runs validation and tests on every pull request and push to `main`.
+## Changing the skill itself (instructions, integration file)
 
-`.github/workflows/sync.yml` runs daily, on demand (`workflow_dispatch`) and on a `repository_dispatch` of type `source-changed`:
+Open a pull request here. If users of existing integrations should hear about it, cut a release in the widget source (`npm run version:release -- --bump ...` there) and let the sync bring the new `version.json` here. Do not edit `version.json` or `CHANGELOG.md` in this repository: the check fails, and the next sync overwrites them.
 
-1. Checks out this repository and `chat-widget@test`.
-2. Regenerates `references/generated/`. No change: it stops; no version is cut.
-3. Runs `tools/release.mjs --from-sync`, which compares the old and new contract:
-   - only the component inventory, embed script or other reference material changed: no version; the pull request updates references only;
-   - response fields or settings read changed: patch;
-   - new API calls, socket events or settings: minor;
-   - a request, socket event or flow rule the integration uses was removed or changed: major, `update_required: true`, and the entry is marked for a person to review.
-   The entry is a draft (its summary starts with `DRAFT`). Edit it in the pull request.
-4. Runs validation and tests. If the client template no longer matches the contract, they fail and name what to update; the pull request is still opened so the failure is visible.
-5. Opens or updates a pull request from `sync/source`. It never pushes to `main` and never edits hand-written files.
+## Setup the sync workflow needs
 
-### Setup
-
-| What | Where | Needed for |
+| What | Where | Why |
 | --- | --- | --- |
-| "Allow GitHub Actions to create and approve pull requests" | this repository: Settings, Actions, General, Workflow permissions | step 5; without it the job fails with a permission error |
-| Secret `SOURCE_REPO_TOKEN` | this repository → Settings → Secrets and variables → Actions | `chat-widget` is private. Use a fine-grained personal access token (or GitHub App token) with **Contents: Read-only** on `Walkover-Web-Solution/chat-widget` only. Without it the sync workflow fails at its first step with a message saying so. The check workflow does not read the source and needs no token |
-| Optional: a workflow in `chat-widget` that sends `repository_dispatch` (`source-changed`) to this repository on pushes to `test` | `chat-widget`, with a secret holding a token that has Contents read and write on this repository only | syncing within minutes instead of at the next daily run. Not set up |
+| Secret `SOURCE_REPO_TOKEN` | this repository → Settings → Secrets and variables → Actions | `chat-widget` is private. A fine-grained personal access token (or GitHub App token) with **Contents: Read-only** on `Walkover-Web-Solution/chat-widget` only. Without it the workflow fails at its first step and says so |
+| "Allow GitHub Actions to create and approve pull requests" | this repository → Settings → Actions → General → Workflow permissions | To open the sync pull request |
+| Optional: a workflow in `chat-widget` that sends `repository_dispatch` (`source-changed`) here on pushes to `test` | `chat-widget`, with a token that has Contents read and write on this repository | Sync within minutes instead of at the next daily run. Not set up |
 
-A pull request opened with the built-in token does not start `check.yml` by itself, which is why the sync job runs the same checks before opening it.
+`check.yml` runs validation and tests on every pull request and push to `main`. It does not read the private source, so the source-dependent tests are skipped there. A pull request opened by the workflow's built-in token does not start `check.yml`, which is why the sync job runs the same checks itself.
 
-## Releasing by hand
+## Limits
 
-1. Make the change. If it is in `templates/hello-chat-client.js`, update `tools/test/client.test.mjs`.
-2. `npm run skill:release -- --bump ... --summary ... --change ...`
-3. `npm run skill:check` and `npm run skill:test`.
-4. Open a pull request and merge it to `main`.
-5. Publish the version file (below). Until that is deployed, users do not see the release.
-
-### Publishing the version file
-
-The MSG91 panel and `scripts/check-version.mjs` do not read `version.json` from this repository. They read the copy the widget's own deployment serves from the same origin as the embed script:
-
-| Environment | URL |
-| --- | --- |
-| Production (the `react-main` release line) | `https://blacksea.msg91.com/skill/version.json` |
-| Any other | `<origin of that environment's chat-widget.js>/skill/version.json` |
-
-`version.json` is authored only here. The copy lives in the widget source at `public/skill/version.json` (Next.js serves `public/` from the site root). After a release is merged here:
-
-```bash
-node tools/publish-version.mjs --source ../chat-widget
-```
-
-Run it on a new branch of the widget source, commit the one file and open a pull request there. `chat-widget` has two release lines and a change goes to each in its own pull request: one branch cut from `test` into `test`, and one cut from `react-main` into `react-main`. Production shows the release only when the `react-main` one is deployed. Never edit the copy by hand. The sync workflow fails with "Published version file is out of date" while the copy on `test` differs from `version.json` here.
-
-The panel reads the file from the browser, so the response needs `Access-Control-Allow-Origin`. Static files on `blacksea.msg91.com` already carry `access-control-allow-origin: *` (seen on `chat-widget.js`, the stylesheet and `favicon.ico`); confirm it for this file after the first deployment:
-
-```bash
-curl -sI -H "Origin: https://control.msg91.com" https://blacksea.msg91.com/skill/version.json | grep -i access-control
-```
+- Nothing notifies users. They learn of a release when the version check is run.
+- An installed copy of the skill does not refresh itself.
+- The published URLs exist on an environment only after the widget is deployed there with `public/skill/`. Production is the `react-main` release line of `chat-widget`.

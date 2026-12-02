@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Validates the Chat Widget Builder skill:
-//   1. structure and frontmatter, the plugin stub, version.json and CHANGELOG.md
-//   2. generated references are up to date with the source (only when a source checkout is given:
-//      --source <dir> or CHAT_WIDGET_SOURCE)
+//   1. structure and frontmatter, the plugin stub, version.json
+//   2. the copies pulled from the widget source (version.json, CHANGELOG.md, contract.json,
+//      scripts/check-version.mjs) and the markdown rendered from the contract are current (only
+//      when a source checkout is given: --source <dir> or CHAT_WIDGET_SOURCE)
 //   3. every relative link and referenced skill path resolves
 //   4. nothing invented: every endpoint, host, embed method, message type and option key that the
 //      hand-written files and templates mention exists in contract.json
@@ -13,19 +14,18 @@
 import { existsSync, readFileSync, readdirSync, statSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { staleFiles } from './sync/generate.mjs';
+import { staleFiles } from './sync/pull.mjs';
 import {
-    GENERATED_DIR, GENERATED_FILES, INSTRUCTIONS_URL, PLUGIN_DIR, PLUGIN_STUB, PUBLISHED_CONTRACT_URL, RELEASE_NOTES_URL,
+    CHECK_SCRIPT_URL, GENERATED_DIR, GENERATED_FILES, INSTRUCTIONS_URL, PLUGIN_DIR, PLUGIN_STUB, PUBLISHED_CONTRACT_URL, RELEASE_NOTES_URL,
     REPO_ROOT, SKILL_NAME, SKILL_URL, VERSION_URL, WIDGET, resolveSourceRoot,
 } from './sync/paths.mjs';
-import { validateVersionFile } from './release.mjs';
 
 // Hosts that may appear in hand-written files although they are not in the widget source.
 // Each one must be explained where it is used (see references/environments.md).
 const DOCUMENTED_HOSTS = new Set([
     'raw.githubusercontent.com', // where step 0 fetches the contract
     'github.com',
-    'blacksea.msg91.com', // production embed script, verified against public/chat-widget.js
+    'blacksea.msg91.com', // production widget origin: embed script and the published skill/ files
 ]);
 
 const REQUIRED_FILES = [
@@ -123,10 +123,15 @@ export function validateSkill(repoRoot = REPO_ROOT, { sourceRoot = null } = {}) 
         problems.push(`plugin stub: ${error.message}`);
     }
 
-    // version.json and CHANGELOG.md
+    // version.json is a copy of what the widget source publishes; its shape is validated there.
     try {
         const version = JSON.parse(read('version.json'));
-        validateVersionFile(version, read('CHANGELOG.md')).forEach((problem) => problems.push(problem));
+        if (!/^\d+\.\d+\.\d+$/.test(version.version || '') || !Array.isArray(version.releases) || version.releases[0]?.version !== version.version) {
+            problems.push('version.json: not a valid copy of the published version file');
+        }
+        if (!read('CHANGELOG.md').includes(`## ${version.version} - `)) {
+            problems.push(`CHANGELOG.md: no entry for ${version.version}`);
+        }
         const expected = { skill: SKILL_NAME, widget: WIDGET, skill_url: SKILL_URL, instructions_url: INSTRUCTIONS_URL, release_notes_url: RELEASE_NOTES_URL };
         Object.entries(expected).forEach(([key, value]) => {
             if (version[key] !== value) {
@@ -140,9 +145,9 @@ export function validateSkill(repoRoot = REPO_ROOT, { sourceRoot = null } = {}) 
     // 2. generated files fresh
     if (sourceRoot) {
         try {
-            staleFiles(sourceRoot, repoRoot).forEach((file) => problems.push(`generated file is out of date: ${file} (run "npm run skill:sync -- --source <dir>")`));
+            staleFiles(sourceRoot, repoRoot).forEach((file) => problems.push(`${file} differs from what the widget source publishes (run "npm run skill:sync -- --source <dir>"; never edit it here)`));
         } catch (error) {
-            problems.push(`generator failed: ${error.message}`);
+            problems.push(`pull failed: ${error.message}`);
             return problems;
         }
     }
@@ -177,14 +182,15 @@ export function validateSkill(repoRoot = REPO_ROOT, { sourceRoot = null } = {}) 
         });
     });
 
-    // Raw URLs in SKILL.md and the scripts must be the ones in paths.mjs.
-    const allowedRaw = [PUBLISHED_CONTRACT_URL, VERSION_URL, INSTRUCTIONS_URL];
+    // Published URLs in SKILL.md and the scripts must be the ones in paths.mjs.
+    [PUBLISHED_CONTRACT_URL, VERSION_URL, RELEASE_NOTES_URL, CHECK_SCRIPT_URL].forEach((url) => {
+        if (!skill.includes(url)) {
+            problems.push(`SKILL.md: must name ${url}`);
+        }
+    });
     const rawUrls = [...skill.matchAll(/https:\/\/raw\.githubusercontent\.com\/[^\s`)'"]+/g)].map((m) => m[0]);
-    if (!rawUrls.includes(PUBLISHED_CONTRACT_URL)) {
-        problems.push(`SKILL.md: must tell the assistant to fetch ${PUBLISHED_CONTRACT_URL}`);
-    }
-    rawUrls.filter((url) => !allowedRaw.includes(url)).forEach((url) => problems.push(`SKILL.md: unexpected raw URL ${url}`));
-    ['scripts/check-version.mjs', 'scripts/check-version.sh'].forEach((file) => {
+    rawUrls.filter((url) => url !== INSTRUCTIONS_URL).forEach((url) => problems.push(`SKILL.md: unexpected raw URL ${url}`));
+    ['scripts/check-version.mjs', 'scripts/check-version.sh', 'scripts/write-marker.mjs'].forEach((file) => {
         if (!read(file).includes(VERSION_URL)) {
             problems.push(`${file}: must use ${VERSION_URL}`);
         }
@@ -358,7 +364,7 @@ export function validateSkill(repoRoot = REPO_ROOT, { sourceRoot = null } = {}) 
 function main() {
     const sourceRoot = resolveSourceRoot();
     if (!sourceRoot) {
-        console.log('No source checkout given (--source or CHAT_WIDGET_SOURCE): the freshness of references/generated/ was not checked.');
+        console.log('No source checkout given (--source or CHAT_WIDGET_SOURCE): the copies pulled from the widget source were not checked against it.');
     }
     const problems = validateSkill(REPO_ROOT, { sourceRoot });
     if (problems.length) {

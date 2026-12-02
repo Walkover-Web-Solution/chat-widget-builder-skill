@@ -31,7 +31,17 @@ If the project contains `.msg91/chat-widget.json` (written by this skill when th
 node <this skill's folder>/scripts/check-version.mjs --marker <project>/.msg91/chat-widget.json
 ```
 
-(`scripts/check-version.sh` does the same and still reports the latest version when Node is missing.) It reads the version file published by the production widget deployment, `https://blacksea.msg91.com/skill/version.json`; for a widget on another environment add `--url <origin of that environment's chat-widget.js>/skill/version.json`. Then tell the user, in plain words and before anything else:
+(`scripts/check-version.sh` does the same and still reports the latest version when Node is missing.) The version metadata is published by the chat widget itself, next to its embed script, not by this skill:
+
+| What | URL (production) |
+| --- | --- |
+| Version metadata | `https://blacksea.msg91.com/skill/version.json` |
+| Release notes, with migration steps | `https://blacksea.msg91.com/skill/CHANGELOG.md` |
+| The check script (the bundled one is a copy; fetch this if the bundled one is missing) | `https://blacksea.msg91.com/skill/check-version.mjs` |
+
+The script uses the URL recorded in the marker, or the production one; for a widget on another environment add `--url <origin of that environment's chat-widget.js>/skill/version.json`. It sends one GET with no credentials and never reads the widget token; do not add the token, a widget id or anything else from the project to the request.
+
+When it reports a newer version, fetch the release notes URL and read the entries for those releases before you explain them. Then tell the user, in plain words and before anything else:
 
 - exit code 0: the integration is up to date. One sentence is enough.
 - exit code 10 or 20: which version the project has, which is the latest, and what changed, release by release, using the script's output. Say clearly which releases affect their existing widget and whether any is required for it to keep working (exit code 20). Ask whether to update now; follow "Updating an existing integration" below.
@@ -44,9 +54,9 @@ A project with chat integration code but no marker was generated before version 
 The contract bundled with the skill may be older than the code.
 
 1. Read the bundled `references/generated/contract.json` and note `source.sourceHash`.
-2. Fetch the current one from:
-   `https://raw.githubusercontent.com/Walkover-Web-Solution/chat-widget-builder-skill/main/references/generated/contract.json`
-   Use whatever the environment offers (a web fetch tool, `curl`, `gh api`). The markdown files next to it are at the same address with the file name changed.
+2. Fetch the current one, published by the widget deployment, from:
+   `https://blacksea.msg91.com/skill/contract.json`
+   Use whatever the environment offers (a web fetch tool, `curl`). The markdown files in `references/generated/` are rendered from it.
 3. If the fetched `source.sourceHash` differs from the bundled one, use the fetched files for this run and tell the user the installed skill is behind (`README.md` has the update command).
 4. If the fetch fails (offline, sandbox without network), continue with the bundled files and tell the user which `sourceHash` you are using and that it could not be checked.
 
@@ -64,10 +74,9 @@ When you are working inside a clone of `chat-widget`, the source itself outranks
 | `references/testing-and-delivery.md` | Before testing and reporting |
 | `references/generated/api-contract.md` | Every endpoint, header, payload, socket, flow detail and `widget-info` field |
 | `references/generated/embed-and-events.md` | What the widget's own embed script exposes (for reference; not something to build UI around) |
-| `references/generated/component-inventory.md` | A map of the widget source for reading only; nothing in it is to be rebuilt |
 | `templates/hello-chat-client.js` | The integration layer, tested. Start from this instead of writing API or socket code |
 | `scripts/check-version.mjs`, `scripts/write-marker.mjs` | Step 0a, and after generating or updating an integration |
-| `CHANGELOG.md`, `version.json` | What each version changed and what it means for widgets generated earlier |
+| `CHANGELOG.md`, `version.json` | Copies of what the widget publishes: what each version changed and what it means for widgets generated earlier. The published ones (URLs in step 0a) are the current ones |
 
 ## Non-negotiable rules
 
@@ -88,14 +97,16 @@ When you are working inside a clone of `chat-widget`, the source itself outranks
 4. **Check every item against the generated references** and list anything requested that is not there. Resolve that with the user before writing code.
 5. **Plan** (files, which calls and events are used, tests) and wait for approval.
 6. **Build** the integration layer as `references/integration-paths.md` describes, starting from `templates/hello-chat-client.js`. Hand over the description of what it exposes, using `references/client-contract.md`.
-7. **Write the version marker**: `node <this skill's folder>/scripts/write-marker.mjs --project <project root> --integration <path of the copied hello-chat-client.js>`. It creates `.msg91/chat-widget.json`; tell the user to commit it.
+7. **Write the version marker**: `node <this skill's folder>/scripts/write-marker.mjs --project <project root> --integration <path of the copied hello-chat-client.js>`. It creates `.msg91/chat-widget.json` (skill, widget type, version, the version and release-notes URLs, a checksum of the integration file; no token, no widget id); tell the user to commit it.
 8. **Test and report** with `references/testing-and-delivery.md`.
 
 ## Updating an existing integration
 
 Only the integration layer is ever updated: the copied `hello-chat-client.js` (and nothing else). The user's UI, their wrapper (hook, service, store) and their configuration are theirs; do not rewrite them.
 
-1. Read the releases between the project's version and the latest (`scripts/check-version.mjs` output, `CHANGELOG.md`).
+Nothing updates by itself: not this skill, not a generated integration. An update happens only when the user asks for it after the check.
+
+1. Read the releases between the project's version and the latest: the output of `scripts/check-version.mjs` and the published release notes (`https://blacksea.msg91.com/skill/CHANGELOG.md`). For a release marked required, follow its migration steps exactly and explain them to the user first.
 2. If the script reports the integration file as unchanged since it was generated, replace it with the current `templates/hello-chat-client.js`.
 3. If it reports the file as modified by hand, do not overwrite it. Show the user the differences between their file and the new template, propose how to carry their changes over, and ask before changing anything.
 4. If a release changed a method, state field or event the UI uses (the release's `update_steps` say so), list exactly what the user's own code has to change. Do not make UI changes yourself.

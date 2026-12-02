@@ -1,15 +1,11 @@
 // Turns the extracted contract into the generated reference files of the skill.
 
 const banner = (contract) => `<!-- GENERATED FILE. Do not edit by hand.
-     Source: ${contract.source.repository}@${contract.source.branch} (sourceHash ${contract.source.sourceHash}, a hash of everything extracted from the source).
-     Regenerate: npm run skill:sync -- --source <chat-widget checkout> -->`;
+     Rendered from contract.json, which is published by ${contract.source.repository} (contract ${contract.source.sourceHash}).
+     Refresh: npm run skill:sync -- --source <chat-widget checkout> -->`;
 
 const code = (value) => `\`${String(value).replace(/\|/g, '\\|')}\``;
 const list = (values) => (values && values.length ? values.map(code).join(', ') : 'none');
-
-export function renderContractJson(contract) {
-    return `${JSON.stringify(contract, null, 2)}\n`;
-}
 
 export function renderApiContract(contract) {
     const lines = [
@@ -17,7 +13,7 @@ export function renderApiContract(contract) {
         '',
         '# Chat widget API contract',
         '',
-        `Every HTTP call and socket the widget makes, read from its source (branch \`${contract.source.branch}\`). It is derived from the client code, not from a backend specification: a field listed here is one the client sends or reads. Do not use an endpoint, parameter, header, socket event or response field that is absent from this file.`,
+        `Every HTTP call and socket the widget makes, read from its source. It is derived from the client code, not from a backend specification: a field listed here is one the client sends or reads. Do not use an endpoint, parameter, header, socket event or response field that is absent from this file.`,
         '',
         `Contract id: sourceHash ${code(contract.source.sourceHash)} (\`source.sourceHash\` in \`contract.json\`).`,
         '',
@@ -162,38 +158,4 @@ export function renderEmbedAndEvents(contract) {
         ''
     );
     return lines.join('\n');
-}
-
-export function renderComponentInventory(contract) {
-    const table = (title, entries) => [
-        `## ${title}`,
-        '',
-        '| File | Exports |',
-        '| --- | --- |',
-        ...entries.map((entry) => `| ${code(entry.file)} | ${entry.exports.length ? entry.exports.map(code).join(', ') : '(none named)'} |`),
-        '',
-    ];
-    return [
-        banner(contract),
-        '',
-        '# Source inventory',
-        '',
-        'What exists in the widget source, for reading how production works. It is a reading aid, not something to rebuild: the skill does not create or change UI. Do not reference a component, hook, action or utility that is not listed.',
-        '',
-        '## Stack',
-        '',
-        `- npm scripts: ${Object.entries(contract.stack.scripts).map(([name, command]) => `${code(name)} = ${code(command)}`).join('; ')}.`,
-        `- Dependencies: ${Object.entries(contract.stack.dependencies).map(([name, version]) => code(`${name}@${version}`)).join(', ')}.`,
-        '',
-        '## Routes',
-        '',
-        '| Route | File |',
-        '| --- | --- |',
-        ...contract.inventory.routes.map((route) => `| ${code(route.route)} | ${code(route.file)} |`),
-        '',
-        ...table('Components', contract.inventory.components),
-        ...table('Hooks', contract.inventory.hooks),
-        ...table('Store (Redux Toolkit + Saga)', contract.inventory.store),
-        ...table('Utilities', contract.inventory.utils),
-    ].join('\n');
 }

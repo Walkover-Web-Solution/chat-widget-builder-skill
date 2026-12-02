@@ -1,16 +1,25 @@
 #!/usr/bin/env node
-// Tells whether a project's chat integration was generated with an older version of this skill,
-// what was released since, and which of those releases matter to it.
+// Tells whether a project's chat integration was generated with an older version of the
+// Chat Widget Builder skill, what was released since, and which of those releases matter to it.
+//
+// This file is published with the chat widget, next to chat-widget.js, so any project can run it:
+//   curl -fsSL https://blacksea.msg91.com/skill/check-version.mjs -o check-version.mjs
+//   node check-version.mjs
 //
 //   node check-version.mjs                     reads .msg91/chat-widget.json in the current folder
 //   node check-version.mjs --marker <path>     another marker file
 //   node check-version.mjs --from 2.0.0        no marker: compare from this version
-//   node check-version.mjs --url <url|file>    another version.json (default: the published one)
+//   node check-version.mjs --url <url|file>    another version.json, e.g. a test environment:
+//                                              <origin of its chat-widget.js>/skill/version.json
 //   node check-version.mjs --json              machine-readable output
 //
 // Exit code: 0 up to date, 10 newer version available, 20 an update is required,
 //            2 the check could not be done (no network, bad file). It never reports "up to date"
 //            when it could not check.
+//
+// What it sends: one GET for version.json, with no query string, no cookies and no credentials.
+// It reads only the marker file and the checksums of the files the marker lists. It never reads or
+// sends a widget token. It changes nothing in the project.
 // No dependencies. Needs Node 18 or newer for fetch.
 
 import { createHash } from 'node:crypto';
@@ -43,7 +52,7 @@ function compare(a, b) {
 async function loadVersionFile(source) {
     let text;
     if (/^https?:\/\//.test(source)) {
-        const response = await fetch(source, { headers: { Accept: 'application/json' } });
+        const response = await fetch(source, { headers: { Accept: 'application/json' }, credentials: 'omit' });
         if (!response.ok) {
             throw new Error(`${source} answered HTTP ${response.status}`);
         }
@@ -85,7 +94,9 @@ async function main() {
             marker = JSON.parse(readFileSync(markerPath, 'utf8'));
             from = marker.version;
         }
-        const published = await loadVersionFile(option('--url') || VERSION_URL);
+        // The marker may name the version file of the environment the widget was generated for.
+        const recorded = /^https:\/\//.test(marker?.versionUrl || '') ? marker.versionUrl : undefined;
+        const published = await loadVersionFile(option('--url') || recorded || VERSION_URL);
         const newer = published.releases.filter((release) => compare(release.version, from) > 0);
         Object.assign(result, {
             ok: true,

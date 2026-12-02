@@ -1,12 +1,12 @@
 <!-- GENERATED FILE. Do not edit by hand.
-     Source: Walkover-Web-Solution/chat-widget@test (sourceHash f8410a43c86c3456, a hash of everything extracted from the source).
-     Regenerate: npm run skill:sync -- --source <chat-widget checkout> -->
+     Rendered from contract.json, which is published by Walkover-Web-Solution/chat-widget (contract a173ea2052e61846).
+     Refresh: npm run skill:sync -- --source <chat-widget checkout> -->
 
 # Chat widget API contract
 
-Every HTTP call and socket the widget makes, read from its source (branch `test`). It is derived from the client code, not from a backend specification: a field listed here is one the client sends or reads. Do not use an endpoint, parameter, header, socket event or response field that is absent from this file.
+Every HTTP call and socket the widget makes, read from its source. It is derived from the client code, not from a backend specification: a field listed here is one the client sends or reads. Do not use an endpoint, parameter, header, socket event or response field that is absent from this file.
 
-Contract id: sourceHash `f8410a43c86c3456` (`source.sourceHash` in `contract.json`).
+Contract id: sourceHash `a173ea2052e61846` (`source.sourceHash` in `contract.json`).
 
 ## Base URLs and environment variables
 
