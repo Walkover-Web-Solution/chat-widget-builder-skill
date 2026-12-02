@@ -1,13 +1,31 @@
 {
   "skill": "chat-widget-builder",
   "widget": "chat",
-  "version": "2.0.0",
-  "released": "2026-12-01",
-  "summary": "Rebuilt as a backend-only skill on the real Hello chat APIs, with versioning and a version check.",
+  "version": "2.1.0",
+  "released": "2026-12-02",
+  "summary": "Messages after the first one now go to the same chat, and voice calling is available.",
   "skill_url": "https://github.com/Walkover-Web-Solution/chat-widget-builder-skill",
   "instructions_url": "https://raw.githubusercontent.com/Walkover-Web-Solution/chat-widget-builder-skill/main/SKILL.md",
   "release_notes_url": "https://blacksea.msg91.com/skill/CHANGELOG.md",
   "releases": [
+    {
+      "version": "2.1.0",
+      "released": "2026-12-02",
+      "summary": "Messages after the first one now go to the same chat, and voice calling is available.",
+      "changes": [
+        "Fixed: the integration file opened a new chat for every message, so the first message was sent and later ones failed with a server error. It now keeps the current chat, as the widget does, and continues it.",
+        "sendMessage needs only the text. New: state.currentChat, openChat() to continue an existing conversation, startNewChat() and the newChat option to start another one on purpose.",
+        "Voice calling: when the dashboard enables it (voice_call_widget), the integration can start, answer, reject, mute and end calls. It needs the msg91-webrtc-call package passed in as options.webrtc."
+      ],
+      "affects_existing": true,
+      "update_required": true,
+      "update_steps": [
+        "Replace your project's copy of hello-chat-client.js with the new one. If check-version says you edited it, merge instead of overwriting.",
+        "In your UI, call sendMessage with the text only. Remove any code that passes no chat id on purpose or that starts a chat for each message; use startNewChat() only when the visitor asks for a new conversation.",
+        "For voice calls: install msg91-webrtc-call, pass its default export as options.webrtc, show a call control only while state.voice.ready is true, and play the mediaStream of the voice-connected event in an audio element.",
+        "Run your integration tests and record the new version in .msg91/chat-widget.json."
+      ]
+    },
     {
       "version": "2.0.0",
       "released": "2026-12-01",

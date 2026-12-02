@@ -4,6 +4,23 @@ Releases of the chat-widget-builder skill and of the widget API it integrates wi
 
 Each release says whether it affects integrations generated earlier, whether they must be updated to keep working, and how to update. An update never changes your UI or your own code: it replaces only the integration file the skill added, and asks first if you edited that file.
 
+## 2.1.0 - 2026-12-02
+
+Messages after the first one now go to the same chat, and voice calling is available.
+
+- Fixed: the integration file opened a new chat for every message, so the first message was sent and later ones failed with a server error. It now keeps the current chat, as the widget does, and continues it.
+- sendMessage needs only the text. New: state.currentChat, openChat() to continue an existing conversation, startNewChat() and the newChat option to start another one on purpose.
+- Voice calling: when the dashboard enables it (voice_call_widget), the integration can start, answer, reject, mute and end calls. It needs the msg91-webrtc-call package passed in as options.webrtc.
+
+Affects widgets generated earlier: yes. Update required for them to keep working: yes.
+
+To update:
+
+1. Replace your project's copy of hello-chat-client.js with the new one. If check-version says you edited it, merge instead of overwriting.
+2. In your UI, call sendMessage with the text only. Remove any code that passes no chat id on purpose or that starts a chat for each message; use startNewChat() only when the visitor asks for a new conversation.
+3. For voice calls: install msg91-webrtc-call, pass its default export as options.webrtc, show a call control only while state.voice.ready is true, and play the mediaStream of the voice-connected event in an audio element.
+4. Run your integration tests and record the new version in .msg91/chat-widget.json.
+
 ## 2.0.0 - 2026-12-01
 
 Rebuilt as a backend-only skill on the real Hello chat APIs, with versioning and a version check.

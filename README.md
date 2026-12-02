@@ -59,7 +59,7 @@ To update the skill, run the install command again (or replace the copied folder
 ## Limits
 
 - The API contract is extracted from the widget's client code. It says what the widget sends and reads, not everything the backend accepts.
-- The integration file leaves out voice calling, push notifications, page tracking, co-browsing and demo widgets; the file lists them.
+- The integration file leaves out push notifications, page tracking, co-browsing and demo widgets; the file lists them.
 - Host names are not in the widget's repository; you supply them.
 
 ## License

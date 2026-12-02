@@ -23,11 +23,11 @@ export const IMPLEMENTED_CALLS = [
     'saveClientDetails',
     'deleteReadReceipt',
     'submitFeedback',
+    'getClientToken',
 ];
 export const NOT_IMPLEMENTED_CALLS = {
     getFullMessageApi: 'truncated-message expansion; its response parsing lives in a UI helper',
     getFullMessageV3Api: 'truncated-message expansion (v3)',
-    getClientToken: 'voice calling (WebRTC) is not part of this client',
     getCallToken: 'voice calling (WebRTC); no caller in production either',
     addDomainToHello: 'domain and page-event tracking driven by the embed script',
     subscribeForFCMPushNotification: 'mobile SDK push registration',
@@ -86,6 +86,13 @@ export function createHelloChatClient(options) {
     const deps = {
         fetch: (...args) => globalThis.fetch(...args),
         io: options.io, // socket.io-client's io(url, options); the host project supplies it
+        // Voice calling only: the default export of the `msg91-webrtc-call` package, and a way to
+        // ask for the microphone. Without `webrtc` the client works, with voice unavailable.
+        webrtc: options.webrtc,
+        requestMicrophone: async () => {
+            const stream = await globalThis.navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach((track) => track.stop()); // permission only
+        },
         storage: globalThis.localStorage,
         setTimeout: (...args) => globalThis.setTimeout(...args),
         clearTimeout: (...args) => globalThis.clearTimeout(...args),
@@ -119,6 +126,11 @@ export function createHelloChatClient(options) {
         greeting: null,
         agentTeams: null,
         connected: false,
+        // The chat that messages go to. Set by the first send and by openChat(); the widget keeps
+        // the same pair (currentChatId, currentChannelId) and reuses it for every later message.
+        currentChat: { chatId: null, channelId: null },
+        // Voice calling. `enabled` is the dashboard setting; `ready` means a call can be started.
+        voice: { enabled: false, ready: false, reason: null, state: 'idle', direction: null, muted: false, callId: null },
     };
     const setState = (patch) => {
         state = { ...state, ...patch };
@@ -500,6 +512,7 @@ export function createHelloChatClient(options) {
             if (registeredAnonymously) {
                 await fetchChannels();
             }
+            await setupVoice(widgetInfo);
             setState({ phase: 'ready' });
         } catch (error) {
             setState({ phase: 'load-error', error: error?.message || 'Failed to initialize Hello chat' });
@@ -517,11 +530,19 @@ export function createHelloChatClient(options) {
         return { messages, hasMore: messages.length === PAGE_SIZE, raw: data };
     }
 
-    // Sends a message. For an existing chat pass its chatId and channelId (channels[].id and
-    // channels[].channel); with neither, a new chat is started (teamId optional).
-    async function sendMessage({ text = '', attachments = null, chatId = null, channelId = null, teamId = null, repliedOn, widgetMsgId } = {}) {
-        if (!String(text).trim() && !(attachments?.length > 0)) {
+    // Sends a message to the current chat (state.currentChat). The first message starts a chat and
+    // makes it current; every later call continues it, exactly as the widget does. Starting another
+    // chat is explicit: pass newChat: true (teamId optional) or call startNewChat() first. To send
+    // to a specific existing chat pass its chatId and channelId (channels[].id, channels[].channel).
+    async function sendMessage({ text = '', attachments = null, chatId = null, channelId = null, teamId = null, repliedOn, widgetMsgId, newChat = false, voiceCall = false } = {}) {
+        if (!voiceCall && !String(text).trim() && !(attachments?.length > 0)) {
             throw new Error('A message needs text or at least one attachment');
+        }
+        if (newChat) {
+            chatId = null;
+            channelId = null;
+        } else if (chatId == null && channelId == null) {
+            ({ chatId, channelId } = state.currentChat);
         }
         const messageId = widgetMsgId || deps.randomUUID().replace(/-/g, '').slice(0, 24);
         const isNewChat = !chatId && !channelId;
@@ -560,7 +581,7 @@ export function createHelloChatClient(options) {
             deps.clearTimeout(timer);
         }
 
-        let messageType = 'text';
+        let messageType = voiceCall ? 'voice_call' : 'text';
         if (attachments?.length > 0) {
             messageType = text === '' ? 'attachment' : 'text-attachment';
         }
@@ -603,8 +624,121 @@ export function createHelloChatClient(options) {
             }
         }
         typingSent = false;
-        return { widgetMsgId: messageId, chatId: data.id, channel: data.channel, preSubscribed, raw: data };
+        // Later messages continue this chat. Without this every send would open a new chat.
+        const current = { chatId: data.id ?? chatId ?? null, channelId: data.channel ?? channelId ?? null };
+        setState({ currentChat: current });
+        activeChannel = current.channelId;
+        return { widgetMsgId: messageId, chatId: current.chatId, channel: current.channelId, preSubscribed, raw: data };
     }
+
+    // Continue an existing chat (an item of state.channels): later sendMessage calls go to it.
+    function openChat({ chatId, channelId }) {
+        if (!chatId || !channelId) {
+            throw new Error('openChat needs chatId and channelId (channels[].id and channels[].channel)');
+        }
+        setState({ currentChat: { chatId, channelId } });
+        activeChannel = channelId;
+    }
+
+    // The next sendMessage starts a new chat.
+    function startNewChat() {
+        setState({ currentChat: { chatId: null, channelId: null } });
+        activeChannel = null;
+    }
+
+    // ---- voice calling: the widget's CallButton + HelloVoiceService, without UI ----
+    let rtc = null;
+    let currentCall = null;
+    const setVoice = (patch) => setState({ voice: { ...state.voice, ...patch } });
+
+    function resetCall() {
+        currentCall = null;
+        setVoice({ state: 'idle', direction: null, muted: false, callId: null });
+        emit({ type: 'voice-stop-ringtone' });
+    }
+
+    function handleCall(call) {
+        const incoming = call.type === 'incoming-call';
+        currentCall = call;
+        setVoice({ state: 'ringing', direction: incoming ? 'incoming' : 'outgoing', callId: call.id || null, muted: false });
+        emit({ type: incoming ? 'voice-play-ringtone' : 'voice-stop-ringtone' });
+        call.on('error', (error) => {
+            report(new HelloApiError('voiceCall', 0, error?.message || 'Something went wrong', error));
+            resetCall();
+        });
+        call.on('answered', () => {
+            setVoice({ state: 'connected' });
+            emit({ type: 'voice-stop-ringtone' });
+        });
+        call.on('connected', (mediaStream) => {
+            setVoice({ state: 'connected' });
+            emit({ type: 'voice-stop-ringtone' });
+            emit({ type: 'voice-connected', mediaStream }); // play it in an <audio> element
+        });
+        call.on('ended', () => resetCall());
+        call.on('mute', () => setVoice({ muted: true }));
+        call.on('unmute', () => setVoice({ muted: false }));
+        call.on('rejoined', () => setVoice({ state: 'rejoined' }));
+    }
+
+    // Called from load(): voice is offered only when the dashboard enables it for this widget.
+    async function setupVoice(widgetInfo) {
+        rtc?.close?.();
+        rtc = null;
+        currentCall = null;
+        const base = { state: 'idle', direction: null, muted: false, callId: null };
+        if (!widgetInfo.voice_call_widget) {
+            setState({ voice: { ...base, enabled: false, ready: false, reason: 'Voice calling is off for this widget.' } });
+            return;
+        }
+        if ('flow_origin' in mergeParams()) {
+            setState({ voice: { ...base, enabled: true, ready: false, reason: 'Merged widgets have no calling.' } });
+            return;
+        }
+        if (typeof deps.webrtc !== 'function') {
+            setState({ voice: { ...base, enabled: true, ready: false, reason: 'Voice calling is on for this widget, but no webrtc library was passed (options.webrtc: the default export of msg91-webrtc-call).' } });
+            return;
+        }
+        const data = await run(request('getClientToken', 'GET', '/web-rtc/get-client-token/', { authorization: clientAuth() }));
+        const token = data?.data?.jwt_token;
+        if (!token) {
+            throw report(new HelloApiError('getClientToken', 200, 'get-client-token returned no token', data));
+        }
+        set('HelloClientToken', token);
+        rtc = deps.webrtc(token, options.webrtcEnvironment || 'test');
+        rtc.on('call', handleCall);
+        rtc.on('play-ringtone', () => emit({ type: 'voice-play-ringtone' }));
+        rtc.on('stop-ringtone', () => emit({ type: 'voice-stop-ringtone' }));
+        setState({ voice: { ...base, enabled: true, ready: true, reason: null } });
+    }
+
+    // Starts a call in the current chat (or a new one). Asks for the microphone first.
+    async function startVoiceCall({ chatId = null, channelId = null } = {}) {
+        if (!state.voice.ready) {
+            throw new Error(state.voice.reason || 'Voice calling is not ready');
+        }
+        if (state.voice.state !== 'idle') {
+            throw new Error('A call is already in progress');
+        }
+        const target = channelId ?? state.currentChat.channelId;
+        if (state.channels.find((channel) => channel?.channel === target)?.is_peer_channel) {
+            throw new Error('Peer channels have no calling');
+        }
+        await deps.requestMicrophone(); // rejects when the user denies the microphone
+        const sent = await sendMessage({ voiceCall: true, chatId, channelId });
+        const callToken = sent.raw?.call_jwt_token;
+        if (!callToken) {
+            throw report(new HelloApiError('sendMessageToHelloApi', 200, 'the voice call message returned no call_jwt_token', sent.raw));
+        }
+        await rtc.call(callToken);
+        setVoice({ state: 'ringing', direction: 'outgoing' });
+        return sent;
+    }
+
+    const answerCall = () => currentCall?.accept();
+    const rejectCall = () => (typeof currentCall?.reject === 'function' ? currentCall.reject() : currentCall?.hang());
+    const endCall = () => currentCall?.hang();
+    const toggleMute = () => (state.voice.muted ? currentCall?.unmute() : currentCall?.mute());
 
     // Uploads one file for use as an attachment of the next message.
     async function uploadAttachment(file) {
@@ -652,6 +786,9 @@ export function createHelloChatClient(options) {
     }
 
     function destroy() {
+        rtc?.close?.();
+        rtc = null;
+        currentCall = null;
         socket?.disconnect();
         socket = null;
         subscribed = [];
@@ -664,6 +801,13 @@ export function createHelloChatClient(options) {
         fetchChannels,
         fetchHistory,
         sendMessage,
+        openChat,
+        startNewChat,
+        startVoiceCall,
+        answerCall,
+        rejectCall,
+        endCall,
+        toggleMute,
         uploadAttachment,
         saveClientDetails,
         markRead,

@@ -515,3 +515,159 @@ test('widget merge parameters are sent only when both are configured', async () 
     const both = await ready({}, { mergeParams: { flow_origin: 'whatsapp', integration: 'i1' } });
     assert.equal(both.env.of('getAllChannels')[0].body.integration, 'i1');
 });
+
+// ---------- the current chat: later messages continue it ----------
+
+test('the second and every later message go to the chat the first one opened (no new chat, no channelDetail)', async () => {
+    const { env, client } = await ready({ sendMessageToHelloApi: () => ({ json: { data: { id: 7, channel: 'ch-server', presence_channel: 'presence-1', uuid: 'client-k' } } }) });
+    assert.deepEqual(client.getState().currentChat, { chatId: null, channelId: null });
+    await client.sendMessage({ text: 'hiii' });
+    assert.deepEqual(client.getState().currentChat, { chatId: 7, channelId: 'ch-server' });
+    await client.sendMessage({ text: 'aur' });
+    await client.sendMessage({ text: 'dsfdfdf' });
+    const [first, second, third] = env.of('sendMessageToHelloApi').map((request) => request.body);
+    assert.equal(first.chat_id, null);
+    assert.ok(first.channelDetail, 'only the first message starts a chat');
+    [second, third].forEach((body) => {
+        assert.equal(body.chat_id, 7);
+        assert.equal('channelDetail' in body, false);
+    });
+    assert.notEqual(env.of('sendMessageToHelloApi')[1].headers.authorization, 'wtoken:anon-1', 'later sends use the known client id, not the anonymous one');
+});
+
+test('a new chat is explicit (newChat or startNewChat), and openChat continues an existing one', async () => {
+    let n = 0;
+    const { env, client } = await ready({ sendMessageToHelloApi: () => ({ json: { data: { id: ++n, channel: `ch-${n}`, presence_channel: 'presence-1' } } }) });
+    await client.sendMessage({ text: 'a' });
+    await client.sendMessage({ text: 'b', newChat: true });
+    assert.deepEqual(client.getState().currentChat, { chatId: 2, channelId: 'ch-2' });
+    client.startNewChat();
+    await client.sendMessage({ text: 'c' });
+    client.openChat({ chatId: 1, channelId: 'ch-1' });
+    await client.sendMessage({ text: 'd' });
+    const bodies = env.of('sendMessageToHelloApi').map((request) => request.body);
+    assert.deepEqual(bodies.map((body) => Boolean(body.channelDetail)), [true, true, true, false]);
+    assert.equal(bodies[3].chat_id, 1);
+    assert.throws(() => client.openChat({ chatId: 1 }), /chatId and channelId/);
+});
+
+test('a failed send does not change the current chat', async () => {
+    let fail = false;
+    const { client } = await ready({ sendMessageToHelloApi: () => (fail ? { status: 500, json: {} } : { json: { data: { id: 7, channel: 'ch-server', presence_channel: 'p' } } }) });
+    await client.sendMessage({ text: 'ok' });
+    fail = true;
+    await assert.rejects(() => client.sendMessage({ text: 'x' }));
+    assert.deepEqual(client.getState().currentChat, { chatId: 7, channelId: 'ch-server' });
+});
+
+// ---------- voice calling ----------
+
+function fakeWebrtc() {
+    const log = { created: [], called: [], handlers: {}, closed: 0 };
+    const factory = (token, environment) => {
+        log.created.push({ token, environment });
+        return {
+            on: (event, fn) => { log.handlers[event] = fn; },
+            call: async (callToken) => { log.called.push(callToken); },
+            close: () => { log.closed += 1; },
+        };
+    };
+    return { factory, log };
+}
+function fakeCall(type) {
+    const handlers = {};
+    const done = [];
+    return { type, id: 'call-1', on: (event, fn) => { handlers[event] = fn; }, accept: () => done.push('accept'), hang: () => done.push('hang'), mute: () => done.push('mute'), unmute: () => done.push('unmute'), fire: (event, data) => handlers[event]?.(data), done };
+}
+const voiceRoutes = {
+    initializeHelloChat: () => ({ json: widgetInfo({ voice_call_widget: true }) }),
+    getClientToken: () => ({ json: { data: { jwt_token: 'rtc-client-token' } } }),
+    sendMessageToHelloApi: () => ({ json: { data: { id: 7, channel: 'ch-server', presence_channel: 'p', call_jwt_token: 'call-token-1' } } }),
+};
+
+test('voice off in the dashboard: no client token request, not ready, startVoiceCall refuses', async () => {
+    const rtc = fakeWebrtc();
+    const { env, client } = await ready({}, { webrtc: rtc.factory });
+    assert.equal(env.of('getClientToken').length, 0);
+    assert.deepEqual([client.getState().voice.enabled, client.getState().voice.ready], [false, false]);
+    await assert.rejects(() => client.startVoiceCall(), /off for this widget/);
+    assert.equal(rtc.log.created.length, 0);
+});
+
+test('voice on: client token fetched on load, a call sends a voice_call message and dials with its call token', async () => {
+    const rtc = fakeWebrtc();
+    let microphone = 0;
+    const env = createEnv(voiceRoutes);
+    env.deps.requestMicrophone = async () => { microphone += 1; };
+    const { client, events } = createClient(env, { webrtc: rtc.factory });
+    await client.load();
+    env.sockets[0]?.fire('connect');
+    await env.flush();
+    assert.match(env.of('getClientToken')[0].headers.authorization, /^wtoken:.+/);
+    assert.deepEqual(rtc.log.created, [{ token: 'rtc-client-token', environment: 'test' }]);
+    assert.deepEqual([client.getState().voice.enabled, client.getState().voice.ready, client.getState().voice.state], [true, true, 'idle']);
+
+    await client.startVoiceCall();
+    assert.equal(microphone, 1, 'microphone permission asked before anything is sent');
+    const body = env.of('sendMessageToHelloApi')[0].body;
+    assert.equal(body.message_type, 'voice_call');
+    assert.deepEqual(rtc.log.called, ['call-token-1']);
+    assert.deepEqual([client.getState().voice.state, client.getState().voice.direction], ['ringing', 'outgoing']);
+    await assert.rejects(() => client.startVoiceCall(), /already in progress/);
+
+    const call = fakeCall('outgoing-call');
+    rtc.log.handlers.call(call);
+    call.fire('connected', { id: 'stream' });
+    assert.equal(client.getState().voice.state, 'connected');
+    assert.ok(events.some((event) => event.type === 'voice-connected' && event.mediaStream.id === 'stream'));
+    client.toggleMute();
+    call.fire('mute', {});
+    assert.equal(client.getState().voice.muted, true);
+    client.toggleMute();
+    client.endCall();
+    assert.deepEqual(call.done, ['mute', 'unmute', 'hang']);
+    call.fire('ended', {});
+    assert.deepEqual([client.getState().voice.state, client.getState().voice.direction], ['idle', null]);
+});
+
+test('voice: an incoming call rings, can be answered or rejected; a call error is reported and resets', async () => {
+    const rtc = fakeWebrtc();
+    const { client, events, errors } = await ready(voiceRoutes, { webrtc: rtc.factory });
+    const call = fakeCall('incoming-call');
+    rtc.log.handlers.call(call);
+    assert.deepEqual([client.getState().voice.state, client.getState().voice.direction, client.getState().voice.callId], ['ringing', 'incoming', 'call-1']);
+    assert.ok(events.some((event) => event.type === 'voice-play-ringtone'));
+    client.answerCall();
+    call.fire('answered', {});
+    assert.equal(client.getState().voice.state, 'connected');
+    client.rejectCall();
+    assert.deepEqual(call.done, ['accept', 'hang']);
+    call.fire('error', { message: 'media failed' });
+    assert.equal(client.getState().voice.state, 'idle');
+    assert.match(errors.at(-1).message, /media failed/);
+});
+
+test('voice on but not usable: no library, denied microphone, missing call token are all reported, never faked', async () => {
+    const noLibrary = await ready(voiceRoutes);
+    assert.deepEqual([noLibrary.client.getState().voice.enabled, noLibrary.client.getState().voice.ready], [true, false]);
+    assert.match(noLibrary.client.getState().voice.reason, /msg91-webrtc-call/);
+    assert.equal(noLibrary.env.of('getClientToken').length, 0);
+
+    const rtc = fakeWebrtc();
+    const env = createEnv({ ...voiceRoutes, sendMessageToHelloApi: () => ({ json: { data: { id: 7, channel: 'c', presence_channel: 'p' } } }) });
+    let allow = false;
+    env.deps.requestMicrophone = async () => { if (!allow) throw new Error('Permission denied'); };
+    const { client } = createClient(env, { webrtc: rtc.factory });
+    await client.load();
+    env.sockets[0]?.fire('connect');
+    await env.flush();
+    await assert.rejects(() => client.startVoiceCall(), /Permission denied/);
+    assert.equal(env.of('sendMessageToHelloApi').length, 0, 'nothing is sent when the microphone is refused');
+    allow = true;
+    await assert.rejects(() => client.startVoiceCall(), /no call_jwt_token/);
+    assert.deepEqual(rtc.log.called, []);
+    assert.equal(client.getState().voice.state, 'idle');
+
+    const failing = await ready({ ...voiceRoutes, getClientToken: () => ({ status: 500, json: {} }) }, { webrtc: fakeWebrtc().factory });
+    assert.equal(failing.client.getState().phase, 'load-error');
+});
