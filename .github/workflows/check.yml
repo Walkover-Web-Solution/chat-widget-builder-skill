@@ -1,0 +1,27 @@
+name: Check skill
+
+# Validates the skill and runs its tests on every change to this repository.
+# The widget source (chat-widget) is private, so this check does not read it: the tests that need
+# a source checkout are skipped here, and the freshness of references/generated/ is checked by
+# the sync workflow, which has a token for the source.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate the skill
+        run: node tools/validate.mjs
+      - name: Tests
+        run: npm run skill:test

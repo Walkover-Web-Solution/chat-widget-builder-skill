@@ -1,0 +1,11 @@
+{
+  "name": "chat-widget-builder-skill",
+  "private": true,
+  "type": "module",
+  "description": "Maintainer tooling for the chat-widget-builder skill. The skill itself is SKILL.md, references/, templates/ and scripts/.",
+  "scripts": {
+    "skill:sync": "node tools/sync/pull.mjs",
+    "skill:check": "node tools/validate.mjs",
+    "skill:test": "node --test tools/test/*.test.mjs"
+  }
+}
