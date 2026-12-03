@@ -1,12 +1,12 @@
 <!-- GENERATED FILE. Do not edit by hand.
-     Rendered from contract.json, which is published by Walkover-Web-Solution/chat-widget (contract a173ea2052e61846).
+     Rendered from contract.json, which is published by Walkover-Web-Solution/chat-widget (contract c0649f3476b9a51a).
      Refresh: npm run skill:sync -- --source <chat-widget checkout> -->
 
 # Chat widget API contract
 
 Every HTTP call and socket the widget makes, read from its source. It is derived from the client code, not from a backend specification: a field listed here is one the client sends or reads. Do not use an endpoint, parameter, header, socket event or response field that is absent from this file.
 
-Contract id: sourceHash `a173ea2052e61846` (`source.sourceHash` in `contract.json`).
+Contract id: sourceHash `c0649f3476b9a51a` (`source.sourceHash` in `contract.json`).
 
 ## Base URLs and environment variables
 
@@ -210,6 +210,11 @@ The hosts are not in the repository. They come from build-time environment varia
 
 - Channel events handled: `NewPublish`, `Typing`.
 - Message `type` values handled: `chat`, `assign`, `feedback`, `block`, `new-channel`, `update`, `typing`, `not-typing`.
+
+### components/Interface-Chatbot/Messages/MessageType.ts
+
+- Message content types (`message_type`) the widget handles specially: `video_call`, `interactive`, `attachment`, `text-attachment`, `feedback`, `pushNotification`.
+- Video call: a message of type `video_call` carries a meeting link in `content.text` and an expiry time in `content.expiration_time` (milliseconds). The widget opens the link in a new tab (`_blank`) and disables it after expiry. There is no video call started from the widget.
 
 ## Hello flow details
 

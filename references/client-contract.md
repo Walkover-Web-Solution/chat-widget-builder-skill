@@ -68,6 +68,7 @@ This is the interface between `../templates/hello-chat-client.js` and the user's
 | `blocked` | `channel`, `blocked` | A peer conversation was blocked or unblocked |
 | `channel-added` | `channel`, `message` | A new conversation was opened for this visitor; the list is being refreshed |
 | `client-id-changed` | `clientId` | The server replaced the visitor's client id |
+| `video-call` | `channel`, `messageId`, `link`, `expiresAt`, `expired` | The agent sent a video call: a meeting link. Offer a join action that opens `link` in a new tab, and disable it once it has expired. It also arrives as a normal `message` |
 | `voice-play-ringtone` / `voice-stop-ringtone` | | Start or stop your ringtone (an incoming call rings) |
 | `voice-connected` | `mediaStream` | The call's audio: attach it to an `<audio autoplay>` element |
 | `reconnected` | `channel` | The socket reconnected by itself. Messages sent meanwhile are not replayed: call `fetchHistory` for the open thread |
@@ -83,7 +84,8 @@ This is the interface between `../templates/hello-chat-client.js` and the user's
 7. **Failures are not empty results.** Every method rejects and `onError` fires. Show the failure; never show a message as sent when `sendMessage` rejected.
 8. **One chat at a time, like the widget.** Do not pass ids to `sendMessage` for the normal case and never start a chat per message: the client keeps the current chat. A UI that opened a new chat for every message is the mistake this rule exists for; the backend answers such sends with an error.
 9. **Voice calling follows the dashboard.** Offer a call control only while `state.voice.ready` is true, and show `state.voice.reason` nowhere to the visitor (it is for the developer). When `voice.enabled` is true but `ready` is false, the usual cause is that `webrtc` was not passed. Voice is off for merged widgets and peer conversations, as in the widget.
-10. **No timeouts or retries** exist in the widget beyond the socket's own reconnection. Do not add retries against other hosts.
+10. **Video calls are meeting links from the agent.** The widget has no video call that the visitor starts and no video inside the widget, and the calling library sends audio only; do not build either. For a `video_call` message (live or from history, use the exported `videoCallInfo(message)`) show a join action that opens the link in a new tab, as the widget does, and treat it as expired after `expiresAt`. Voice calls (`startVoiceCall`) are a separate feature.
+11. **No timeouts or retries** exist in the widget beyond the socket's own reconnection. Do not add retries against other hosts.
 
 ## Not in the client
 

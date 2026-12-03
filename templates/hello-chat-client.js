@@ -76,6 +76,19 @@ function safeStorage(storage) {
     };
 }
 
+// A video call in Hello chat is a meeting link the agent sends as a message of type "video_call".
+// The widget shows a join button that opens the link in a new tab and disables it after expiry.
+// Returns null for any other message. Works for messages from events and from fetchHistory().
+export function videoCallInfo(message, now = Date.now()) {
+    if (message?.message_type !== 'video_call') {
+        return null;
+    }
+    const content = message.content && typeof message.content === 'object' ? message.content : {};
+    const link = (typeof message.content === 'string' ? message.content : content.text) || null;
+    const expiresAt = content.expiration_time || null;
+    return { link, expiresAt, expired: Boolean(expiresAt) && expiresAt - now <= 0 };
+}
+
 export function createHelloChatClient(options) {
     if (!options?.widgetToken) {
         throw new Error('widgetToken is required');
@@ -324,6 +337,10 @@ export function createHelloChatClient(options) {
                     return;
                 }
                 emit({ type: 'message', channel, own, message: { ...message, id } });
+                if (message.message_type === 'video_call') {
+                    // The agent started a meeting: the UI offers to join it (open the link in a new tab).
+                    emit({ type: 'video-call', channel, messageId: id, ...videoCallInfo(message) });
+                }
                 if (!own) {
                     emit({ type: 'typing', channel, typing: false });
                 }

@@ -1,13 +1,30 @@
 {
   "skill": "chat-widget-builder",
   "widget": "chat",
-  "version": "2.1.0",
-  "released": "2026-12-02",
-  "summary": "Messages after the first one now go to the same chat, and voice calling is available.",
+  "version": "2.2.0",
+  "released": "2026-12-03",
+  "summary": "Video calls: the meeting link an agent sends is now part of the contract and the integration reports it.",
   "skill_url": "https://github.com/Walkover-Web-Solution/chat-widget-builder-skill",
   "instructions_url": "https://raw.githubusercontent.com/Walkover-Web-Solution/chat-widget-builder-skill/main/SKILL.md",
   "release_notes_url": "https://blacksea.msg91.com/skill/CHANGELOG.md",
   "releases": [
+    {
+      "version": "2.2.0",
+      "released": "2026-12-03",
+      "summary": "Video calls: the meeting link an agent sends is now part of the contract and the integration reports it.",
+      "changes": [
+        "Video call in Hello chat is a meeting link (\"Meet\") that the agent sends as a message of type video_call. The integration now recognises it and gives the UI the link and its expiry time, so the UI can offer a join action that opens the link in a new tab, as the widget does.",
+        "The contract now lists the message content types the widget handles specially: video_call, interactive, attachment, text-attachment, feedback, pushNotification.",
+        "Not included, because the widget and its calling library do not have it: a video call started by the visitor, or video inside the widget. The calling library (msg91-webrtc-call) sends audio only."
+      ],
+      "affects_existing": true,
+      "update_required": false,
+      "update_steps": [
+        "Replace your project's copy of hello-chat-client.js with the new one. If check-version says you edited it, merge instead of overwriting.",
+        "In your UI, handle the video-call event: show a join action that opens event.link in a new tab, and disable it once event.expired is true.",
+        "Nothing else changes. Projects that do not need video calls keep working without this update."
+      ]
+    },
     {
       "version": "2.1.0",
       "released": "2026-12-02",

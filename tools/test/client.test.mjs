@@ -671,3 +671,30 @@ test('voice on but not usable: no library, denied microphone, missing call token
     const failing = await ready({ ...voiceRoutes, getClientToken: () => ({ status: 500, json: {} }) }, { webrtc: fakeWebrtc().factory });
     assert.equal(failing.client.getState().phase, 'load-error');
 });
+
+// ---------- video call: a meeting link sent by the agent ----------
+
+test('video call: the agent\'s meeting link is reported with its expiry, live and from history', async () => {
+    const { videoCallInfo } = await import(path.join(REPO_ROOT, 'templates/hello-chat-client.js'));
+    const video = contract.messageContent.videoCall;
+    assert.equal(video.messageType, 'video_call');
+    const { env, events } = await ready();
+    const future = Date.now() + 10 * 60 * 1000;
+    const message = { type: 'chat', channel: 'ch-11', new_event: true, message_type: video.messageType, content: { [video.linkField]: 'https://meet.example.test/room-1', [video.expiryField]: future } };
+    env.sockets[0].fire('NewPublish', { response: { id: 'm-9', timetoken: 't-9', company_id: 77, message } });
+    const event = events.find((e) => e.type === 'video-call');
+    assert.deepEqual(event, { type: 'video-call', channel: 'ch-11', messageId: 'm-9', link: 'https://meet.example.test/room-1', expiresAt: future, expired: false });
+    assert.ok(events.some((e) => e.type === 'message' && e.message.id === 'm-9'), 'it is also delivered as a normal message');
+
+    assert.deepEqual(videoCallInfo(message, future + 1), { link: 'https://meet.example.test/room-1', expiresAt: future, expired: true });
+    assert.deepEqual(videoCallInfo({ message_type: 'video_call', content: { text: 'https://meet.example.test/x' } }), { link: 'https://meet.example.test/x', expiresAt: null, expired: false });
+    assert.equal(videoCallInfo({ message_type: 'text', content: { text: 'hi' } }), null);
+    assert.equal(videoCallInfo(null), null);
+});
+
+test('video is not offered as a call the visitor starts: no such method, and voice sends voice_call only', async () => {
+    const { client } = await ready();
+    assert.equal(typeof client.startVideoCall, 'undefined');
+    assert.ok(contract.helloFlow.send.messageTypes.includes('voice_call'));
+    assert.equal(contract.helloFlow.send.messageTypes.includes('video_call'), false, 'the widget never sends a video_call message');
+});
