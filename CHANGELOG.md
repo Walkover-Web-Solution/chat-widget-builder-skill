@@ -4,6 +4,22 @@ Releases of the chat-widget-builder skill and of the widget API it integrates wi
 
 Each release says whether it affects integrations generated earlier, whether they must be updated to keep working, and how to update. An update never changes your UI or your own code: it replaces only the integration file the skill added, and asks first if you edited that file.
 
+## 2.2.0 - 2026-12-03
+
+Video calls: the meeting link an agent sends is now part of the contract and the integration reports it.
+
+- Video call in Hello chat is a meeting link ("Meet") that the agent sends as a message of type video_call. The integration now recognises it and gives the UI the link and its expiry time, so the UI can offer a join action that opens the link in a new tab, as the widget does.
+- The contract now lists the message content types the widget handles specially: video_call, interactive, attachment, text-attachment, feedback, pushNotification.
+- Not included, because the widget and its calling library do not have it: a video call started by the visitor, or video inside the widget. The calling library (msg91-webrtc-call) sends audio only.
+
+Affects widgets generated earlier: yes. Update required for them to keep working: no.
+
+To update:
+
+1. Replace your project's copy of hello-chat-client.js with the new one. If check-version says you edited it, merge instead of overwriting.
+2. In your UI, handle the video-call event: show a join action that opens event.link in a new tab, and disable it once event.expired is true.
+3. Nothing else changes. Projects that do not need video calls keep working without this update.
+
 ## 2.1.0 - 2026-12-02
 
 Messages after the first one now go to the same chat, and voice calling is available.

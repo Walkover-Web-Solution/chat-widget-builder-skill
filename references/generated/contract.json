@@ -3,7 +3,7 @@
   "generatedBy": "scripts/widget-version/contract.mjs",
   "source": {
     "repository": "Walkover-Web-Solution/chat-widget",
-    "sourceHash": "a173ea2052e61846"
+    "sourceHash": "c0649f3476b9a51a"
   },
   "envVars": [
     {
@@ -563,6 +563,24 @@
       "typing",
       "not-typing"
     ]
+  },
+  "messageContent": {
+    "file": "components/Interface-Chatbot/Messages/MessageType.ts",
+    "messageTypes": [
+      "video_call",
+      "interactive",
+      "attachment",
+      "text-attachment",
+      "feedback",
+      "pushNotification"
+    ],
+    "videoCall": {
+      "file": "components/Hello/RenderHelloVedioCallMessage.tsx",
+      "messageType": "video_call",
+      "linkField": "text",
+      "expiryField": "expiration_time",
+      "opensIn": "_blank"
+    }
   },
   "embedScripts": [
     {

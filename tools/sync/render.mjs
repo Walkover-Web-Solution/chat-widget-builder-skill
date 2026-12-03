@@ -79,6 +79,15 @@ export function renderApiContract(contract) {
         `- Channel events handled: ${list(contract.socketMessages.events)}.`,
         `- Message \`type\` values handled: ${list(contract.socketMessages.messageTypes)}.`,
         '',
+        ...(contract.messageContent
+            ? [
+                  `### ${contract.messageContent.file}`,
+                  '',
+                  `- Message content types (\`message_type\`) the widget handles specially: ${list(contract.messageContent.messageTypes)}.`,
+                  `- Video call: a message of type \`${contract.messageContent.videoCall.messageType}\` carries a meeting link in \`content.${contract.messageContent.videoCall.linkField}\` and an expiry time in \`content.${contract.messageContent.videoCall.expiryField}\` (milliseconds). The widget opens the link in a new tab (\`${contract.messageContent.videoCall.opensIn}\`) and disables it after expiry. There is no video call started from the widget.`,
+                  '',
+              ]
+            : []),
         '## Hello flow details',
         '',
         'Read from the code that calls the API functions above (`components/Chatbot/hooks`, `hooks/`, `types/`).',
