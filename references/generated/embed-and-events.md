@@ -1,5 +1,5 @@
 <!-- GENERATED FILE. Do not edit by hand.
-     Rendered from contract.json, which is published by Walkover-Web-Solution/chat-widget (contract c0649f3476b9a51a).
+     Rendered from contract.json, which is published by Walkover-Web-Solution/chat-widget (contract 7304e6ef2b3e7c21).
      Refresh: npm run skill:sync -- --source <chat-widget checkout> -->
 
 # Embed scripts and the page <-> iframe messages

@@ -422,8 +422,21 @@ test('receive: NewPublish events are classified as production does', async () =>
     assert.equal(events.find((e) => e.type === 'message').own, false, 'peer message with a chat_id is not own');
 
     events.length = 0;
-    publish({ type: 'chat', channel: 'ch-11', new_event: true, message_type: 'voice_call', content: { status: 'ringing' } });
-    assert.ok(!events.some((e) => e.type === 'message'), 'call record without a final status is not shown');
+    publish({ type: 'chat', channel: 'ch-11', new_event: true, message_type: 'voice_call', content: { status: 'queued' } });
+    assert.ok(!events.some((e) => e.type === 'message'), 'a call record with a status the widget does not list is not shown');
+    const shown = flow.socket.newPublish.voiceStatusesShown;
+    const ended = flow.socket.newPublish.voiceStatusesEnded;
+    client.setActiveChannel('ch-11');
+    shown.forEach((status) => {
+        events.length = 0;
+        publish({ type: 'chat', channel: 'ch-11', new_event: true, message_type: 'voice_call', content: { status } });
+        assert.ok(events.some((e) => e.type === 'message'), `call record with status ${status} is shown`);
+        assert.equal(events.some((e) => e.type === 'voice-call-ended'), ended.includes(status), `voice-call-ended for ${status}`);
+    });
+    events.length = 0;
+    publish({ type: 'chat', channel: 'ch-other', new_event: true, message_type: 'voice_call', content: { status: ended[0] } });
+    assert.ok(!events.some((e) => e.type === 'voice-call-ended'), 'only for the open conversation');
+    events.length = 0;
     publish({ type: 'assign', assignee_type: 'agent', assignee_id: 3, channel_details: { channel: 'ch-11' } });
     publish({ type: 'feedback', channel: 'ch-11', new_event: true });
     publish({ type: 'block', channel: 'ch-11', new_event: true, value: 1 });

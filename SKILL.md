@@ -11,13 +11,19 @@ The chat widget lives in `Walkover-Web-Solution/chat-widget`. This skill is buil
 - **Generated references** (`references/generated/`): what the code contains. A script rebuilds them from the source; never edit or paraphrase them from memory.
 - **Things you run or copy instead of re-deriving**: `templates/hello-chat-client.js` (the integration layer), `scripts/check-version.mjs` and `scripts/write-marker.mjs`.
 
-## Scope: backend only
+## Scope: the backend always, the UI only when asked
 
-The user designs and builds their own chat UI, with whatever tool or AI they choose. This skill delivers the part that makes that UI work: API integration, authentication and identity, region routing, the socket connection and its events, the widget's live settings, validation, and the business rules around sending and receiving.
+This skill delivers the part that makes a chat UI work: API integration, authentication and identity, region routing, the socket connection and its events, the widget's live settings, calls, validation, and the business rules around sending and receiving. It is the same in every project and comes from `templates/hello-chat-client.js`.
 
-- Do not write, change, restyle or review UI: no layouts, components, markup, CSS, themes or design.
-- Do not prescribe a UI structure. The deliverable is an integration layer plus a short description of what it exposes (state, events, methods), which any UI can use.
-- If the user asks for UI work, say in one sentence that it is outside this skill, and continue with the backend part. Do not spend time on it.
+Whether you also build UI depends on the request:
+
+- **The request does not ask for a design or UI.** Backend only: do not write, change or restyle UI. Deliver the integration layer and a short description of what it exposes (state, events, methods), which any UI can use.
+- **The request asks for a design or a UI** (the MSG91 dashboard's copy prompt does). Ask the user about the look first, in one short set of questions, and wait for the answers: brand colours (primary, background, text) or a website to match; light, dark or both; where the launcher sits and how it looks; the widget title and logo; anything else you need. Then build the UI in the project's framework on top of the integration file, following `references/client-contract.md`. Never change the integration file's logic to fit a design, and never show a feature the contract does not have.
+
+Calls are part of the integration in both cases. Set them up without waiting to be asked, and let the dashboard decide whether they run:
+
+- **Voice call.** Pass the default export of `msg91-webrtc-call` as `options.webrtc` (install the package in the project). When you build UI, show a call control only while `state.voice.ready` is true. Setting off: no control and no call request. Setting on: a call must work (`startVoiceCall`, incoming calls, mute, hang up).
+- **Video call.** In this widget a video call is a meeting link the agent sends. On the `video-call` event (or `videoCallInfo(message)` for history) offer a join action that opens the link in a new tab, disabled once expired. There is no video call the visitor starts; do not build one.
 
 ## Step 0: versions and the current contract (do this first, every run)
 
@@ -80,7 +86,7 @@ When you are working inside a clone of `chat-widget`, the source itself outranks
 
 ## Non-negotiable rules
 
-1. **Backend only.** Do not write or modify UI. See Scope above.
+1. **Backend only unless the request asks for UI.** Without such a request, do not write or modify UI. With one, ask about colours and look first, then build it on the integration. See Scope above.
 2. **Nothing invented.** Every endpoint, method, header, payload key, response field and socket event you use must appear in `references/generated/api-contract.md` (or in the source when you have the clone). If it is not there, it does not exist: say so, and ask. Do not substitute something that "should" exist.
 3. **No unsupported features.** Do not offer or build logic the widget does not have. If the user asks for one, say it is not supported and what the closest supported behaviour is.
 4. **Settings are read at run time.** Widget settings come from `widget-info` on every load, and the region from `routing-region` before it. Never copy a setting, a host returned by the API, a channel name or a token into code.
@@ -93,10 +99,10 @@ When you are working inside a clone of `chat-widget`, the source itself outranks
 
 1. **Step 0** above.
 2. **Understand the request**: where the code will run (framework, bundler, plain page), and which parts of the chat logic are in scope (loading and identity, conversations list, history, sending, attachments, typing, read receipts, feedback, pre-chat details).
-3. **Collect what is needed**, one question at a time, skipping anything already known: the widget token and its environment's hosts (`references/environments.md`), and which visitor identity fields the page can pass. Do not ask about design, colours or layout.
+3. **Collect what is needed**, one question at a time, skipping anything already known: the widget token and its environment's hosts (`references/environments.md`), and which visitor identity fields the page can pass. Ask about design, colours and layout only when the request asks for UI (Scope above); then ask before designing anything.
 4. **Check every item against the generated references** and list anything requested that is not there. Resolve that with the user before writing code.
 5. **Plan** (files, which calls and events are used, tests) and wait for approval.
-6. **Build** the integration layer as `references/integration-paths.md` describes, starting from `templates/hello-chat-client.js`. Hand over the description of what it exposes, using `references/client-contract.md`.
+6. **Build** the integration layer as `references/integration-paths.md` describes, starting from `templates/hello-chat-client.js`, with voice calling and the video-call join wired as Scope describes. If the request asks for UI, build it now on the answers you collected. Hand over the description of what the integration exposes, using `references/client-contract.md`.
 7. **Write the version marker**: `node <this skill's folder>/scripts/write-marker.mjs --project <project root> --integration <path of the copied hello-chat-client.js>`. It creates `.msg91/chat-widget.json` (skill, widget type, version, the version and release-notes URLs, a checksum of the integration file; no token, no widget id); tell the user to commit it.
 8. **Test and report** with `references/testing-and-delivery.md`.
 

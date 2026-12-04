@@ -36,6 +36,9 @@ export const NOT_IMPLEMENTED_CALLS = {
 const SOCKET_OPTIONS = { transports: ['websocket', 'polling'], reconnection: true, timeout: 20000, autoConnect: true };
 const PAGE_SIZE = 30;
 const PRE_SUBSCRIBE_TIMEOUT_MS = 2000;
+// Statuses of a voice_call record that the widget shows as a message, and those that end the call.
+const VOICE_STATUSES_SHOWN = ['ringing', 'in-progress', 'completed', 'complete', 'ended', 'no_answer', 'failed', 'busy', 'canceled', 'cancelled', 'rejected'];
+const VOICE_STATUSES_ENDED = ['completed', 'complete', 'ended'];
 
 export class HelloApiError extends Error {
     constructor(call, status, message, body) {
@@ -330,9 +333,12 @@ export function createHelloChatClient(options) {
                 emit({ type: 'channel-reopened', channel });
                 if (message.message_type === 'voice_call') {
                     // Call records are shown only once the call has a reportable status.
-                    if (['completed', 'no_answer', 'in-progress'].includes(message.content?.status)) {
+                    if (VOICE_STATUSES_SHOWN.includes(message.content?.status)) {
                         emit({ type: 'message', channel, own, message: { ...message, id } });
                         emit({ type: 'unread', channel });
+                    }
+                    if (VOICE_STATUSES_ENDED.includes(message.content?.status) && channel === activeChannel) {
+                        emit({ type: 'voice-call-ended', channel }); // the widget reloads the open thread here
                     }
                     return;
                 }

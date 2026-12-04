@@ -1,12 +1,12 @@
 <!-- GENERATED FILE. Do not edit by hand.
-     Rendered from contract.json, which is published by Walkover-Web-Solution/chat-widget (contract c0649f3476b9a51a).
+     Rendered from contract.json, which is published by Walkover-Web-Solution/chat-widget (contract 7304e6ef2b3e7c21).
      Refresh: npm run skill:sync -- --source <chat-widget checkout> -->
 
 # Chat widget API contract
 
 Every HTTP call and socket the widget makes, read from its source. It is derived from the client code, not from a backend specification: a field listed here is one the client sends or reads. Do not use an endpoint, parameter, header, socket event or response field that is absent from this file.
 
-Contract id: sourceHash `c0649f3476b9a51a` (`source.sourceHash` in `contract.json`).
+Contract id: sourceHash `7304e6ef2b3e7c21` (`source.sourceHash` in `contract.json`).
 
 ## Base URLs and environment variables
 
@@ -232,7 +232,7 @@ Read from the code that calls the API functions above (`components/Chatbot/hooks
 - Chat socket channels: the user channel ``ch-comp-${company_id}-${clientId}``, plus channels[].channel of the channel list, widget-info event_channels[].
 - Notification socket channel: ``ch-comp-${company_id}.${uuid}``.
 - Typing emits: events `typing`, `not-typing`, payload keys `channel`, `data` with `data` keys `action`, `channel`; `channel` is the widget-info event_channels[] entry that contains "typing".
-- `NewPublish` payload: `response` with `company_id`, `id`, `message`, `timetoken`; message fields read: `assignee_id`, `assignee_type`, `cc_unread_count`, `channel`, `channel_details`, `chat_id`, `client_id`, `client_sender_id`, `content`, `created_at`, `current`, `customer_name`, `id`, `last_message`, `message_type`, `new_event`, `ticket_id`, `timetoken`, `type`, `value`, `widget_unread_count`. Own message: chat_id present and (client_sender_id missing or equal to this client id). A `voice_call` message is shown only with `content.status` `completed`, `no_answer`, `in-progress`.
+- `NewPublish` payload: `response` with `company_id`, `id`, `message`, `timetoken`; message fields read: `assignee_id`, `assignee_type`, `cc_unread_count`, `channel`, `channel_details`, `chat_id`, `client_id`, `client_sender_id`, `content`, `created_at`, `current`, `customer_name`, `id`, `last_message`, `message_type`, `new_event`, `ticket_id`, `timetoken`, `type`, `value`, `widget_unread_count`. Own message: chat_id present and (client_sender_id missing or equal to this client id). A `voice_call` message is shown only with `content.status` `ringing`, `in-progress`, `completed`, `complete`, `ended`, `no_answer`, `failed`, `busy`, `canceled`, `cancelled`, `rejected`.
 - `Typing` payload fields read: `channel`, `type`, `action`.
 
 ## `POST /widget-info/` fields the widget reads

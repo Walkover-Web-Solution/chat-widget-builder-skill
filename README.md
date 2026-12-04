@@ -2,7 +2,7 @@
 
 Gives an AI coding assistant what it needs to add the **backend side of the MSG91 Hello chat widget** to your project: API calls, authentication, region routing, the socket connection and its events, live widget settings, validation and error handling, taken from the chat widget's own code.
 
-**Backend only.** You design and build the chat UI yourself, with any tool or AI. The skill delivers the integration layer (`templates/hello-chat-client.js`) and a description of the methods, state and events your UI can use. It does not generate or change UI.
+**The backend always; the UI when you ask for it.** Ask only for the integration and you design the chat UI yourself; ask for a design too (the MSG91 dashboard's copy prompt does) and the assistant first asks about your colours and look, then builds the UI on the integration. Calls (voice, and the agent's video-call link) are set up either way and follow your dashboard setting. The skill delivers the integration layer (`templates/hello-chat-client.js`) and a description of the methods, state and events your UI can use. It does not generate or change UI.
 
 Current version: see `version.json`. What changed in each version: `CHANGELOG.md`.
 

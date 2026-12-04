@@ -1,13 +1,30 @@
 {
   "skill": "chat-widget-builder",
   "widget": "chat",
-  "version": "2.2.0",
-  "released": "2026-12-03",
-  "summary": "Video calls: the meeting link an agent sends is now part of the contract and the integration reports it.",
+  "version": "2.3.0",
+  "released": "2026-12-04",
+  "summary": "Design on request, calls set up by default, and more voice-call statuses.",
   "skill_url": "https://github.com/Walkover-Web-Solution/chat-widget-builder-skill",
   "instructions_url": "https://raw.githubusercontent.com/Walkover-Web-Solution/chat-widget-builder-skill/main/SKILL.md",
   "release_notes_url": "https://blacksea.msg91.com/skill/CHANGELOG.md",
   "releases": [
+    {
+      "version": "2.3.0",
+      "released": "2026-12-04",
+      "summary": "Design on request, calls set up by default, and more voice-call statuses.",
+      "changes": [
+        "The skill now builds the chat UI when the request asks for a design: it first asks about colours and look, then builds on the integration. Without such a request it stays backend-only.",
+        "Calls no longer need a second request: voice calling is wired by default and follows the dashboard setting (on: it works; off: no call control and no call request), and the agent's video-call link gets a join action.",
+        "Voice-call records: the widget now shows records with the statuses ringing, in-progress, completed, complete, ended, no_answer, failed, busy, canceled, cancelled and rejected (before: completed, no_answer, in-progress), and treats completed, complete and ended as the end of the call. The integration follows and emits a voice-call-ended event."
+      ],
+      "affects_existing": true,
+      "update_required": false,
+      "update_steps": [
+        "Replace your project's copy of hello-chat-client.js with the new one. If check-version says you edited it, merge instead of overwriting.",
+        "If your UI lists call records, it will now also receive failed, busy, cancelled and rejected calls; show them like the others.",
+        "Optional: on the voice-call-ended event, reload the open conversation's history, as the widget does."
+      ]
+    },
     {
       "version": "2.2.0",
       "released": "2026-12-03",

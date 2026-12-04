@@ -70,6 +70,7 @@ This is the interface between `../templates/hello-chat-client.js` and the user's
 | `client-id-changed` | `clientId` | The server replaced the visitor's client id |
 | `video-call` | `channel`, `messageId`, `link`, `expiresAt`, `expired` | The agent sent a video call: a meeting link. Offer a join action that opens `link` in a new tab, and disable it once it has expired. It also arrives as a normal `message` |
 | `voice-play-ringtone` / `voice-stop-ringtone` | | Start or stop your ringtone (an incoming call rings) |
+| `voice-call-ended` | `channel` | A call record in the open conversation reported the call as over. The widget reloads that conversation's history here |
 | `voice-connected` | `mediaStream` | The call's audio: attach it to an `<audio autoplay>` element |
 | `reconnected` | `channel` | The socket reconnected by itself. Messages sent meanwhile are not replayed: call `fetchHistory` for the open thread |
 

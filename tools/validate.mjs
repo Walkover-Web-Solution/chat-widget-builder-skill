@@ -350,6 +350,16 @@ export function validateSkill(repoRoot = REPO_ROOT, { sourceRoot = null } = {}) 
         }
     });
 
+    // The client's voice-call status lists are the widget's.
+    const newPublish = contract.helloFlow?.socket?.newPublish || {};
+    [['VOICE_STATUSES_SHOWN', newPublish.voiceStatusesShown], ['VOICE_STATUSES_ENDED', newPublish.voiceStatusesEnded]].forEach(([name, expected]) => {
+        const found = client.match(new RegExp(`const ${name} = \\[([^\\]]*)\\]`));
+        const listed = found ? [...found[1].matchAll(/'([\w-]+)'/g)].map((m) => m[1]) : null;
+        if (expected && (!listed || [...listed].sort().join() !== [...expected].sort().join())) {
+            problems.push(`templates/hello-chat-client.js: ${name} must be the widget's list (${expected.join(', ')})`);
+        }
+    });
+
     // 6. backend only
     listFiles(repoRoot).map((full) => path.relative(repoRoot, full).split(path.sep).join('/'))
         .filter((file) => /\.(html?|css|scss|jsx|tsx|vue|svelte)$/.test(file)).forEach((file) => {

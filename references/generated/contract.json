@@ -3,7 +3,7 @@
   "generatedBy": "scripts/widget-version/contract.mjs",
   "source": {
     "repository": "Walkover-Web-Solution/chat-widget",
-    "sourceHash": "c0649f3476b9a51a"
+    "sourceHash": "7304e6ef2b3e7c21"
   },
   "envVars": [
     {
@@ -901,9 +901,22 @@
           "timetoken"
         ],
         "voiceStatusesShown": [
+          "ringing",
+          "in-progress",
           "completed",
+          "complete",
+          "ended",
           "no_answer",
-          "in-progress"
+          "failed",
+          "busy",
+          "canceled",
+          "cancelled",
+          "rejected"
+        ],
+        "voiceStatusesEnded": [
+          "completed",
+          "complete",
+          "ended"
         ],
         "messageFieldsRead": [
           "assignee_id",

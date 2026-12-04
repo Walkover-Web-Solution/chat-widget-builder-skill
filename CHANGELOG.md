@@ -4,6 +4,22 @@ Releases of the chat-widget-builder skill and of the widget API it integrates wi
 
 Each release says whether it affects integrations generated earlier, whether they must be updated to keep working, and how to update. An update never changes your UI or your own code: it replaces only the integration file the skill added, and asks first if you edited that file.
 
+## 2.3.0 - 2026-12-04
+
+Design on request, calls set up by default, and more voice-call statuses.
+
+- The skill now builds the chat UI when the request asks for a design: it first asks about colours and look, then builds on the integration. Without such a request it stays backend-only.
+- Calls no longer need a second request: voice calling is wired by default and follows the dashboard setting (on: it works; off: no call control and no call request), and the agent's video-call link gets a join action.
+- Voice-call records: the widget now shows records with the statuses ringing, in-progress, completed, complete, ended, no_answer, failed, busy, canceled, cancelled and rejected (before: completed, no_answer, in-progress), and treats completed, complete and ended as the end of the call. The integration follows and emits a voice-call-ended event.
+
+Affects widgets generated earlier: yes. Update required for them to keep working: no.
+
+To update:
+
+1. Replace your project's copy of hello-chat-client.js with the new one. If check-version says you edited it, merge instead of overwriting.
+2. If your UI lists call records, it will now also receive failed, busy, cancelled and rejected calls; show them like the others.
+3. Optional: on the voice-call-ended event, reload the open conversation's history, as the widget does.
+
 ## 2.2.0 - 2026-12-03
 
 Video calls: the meeting link an agent sends is now part of the contract and the integration reports it.
